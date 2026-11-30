@@ -35,9 +35,9 @@ export const CourseCreatePlaceResultList = ({
 
   return (
     <>
-      <ul className="flex flex-col gap-6 divide-y divide-gray-50">
+      <ul className="divide-y-2 divide-gray-50/50">
         {places.map((place) => (
-          <li key={place.placeId}>
+          <li key={place.placeId} className="py-4 first:pt-0 last:pb-0">
             <CourseSelectCard
               place={place}
               isSelected={selectedPlaceIds.has(place.placeId)}
