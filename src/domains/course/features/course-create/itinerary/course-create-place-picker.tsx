@@ -284,16 +284,13 @@ export const CourseCreatePlacePicker = ({
       <div className="absolute top-17 left-5 z-10 flex max-w-[calc(100%-40px)] scrollbar-none gap-2 overflow-x-auto [&::-webkit-scrollbar]:hidden">
         {PLACE_CATEGORIES.map((item) => {
           const CategoryIcon = item.icon;
-          const isActive = category === item.value;
 
           return (
             <ChipButton
               key={item.value}
-              active={isActive}
-              className={cn(
-                'text-caption-m-12 gap-1 border-0 bg-white shadow-[0_2px_4px_rgba(0,0,0,0.2)]',
-                isActive ? 'text-mint-300' : 'text-gray-500',
-              )}
+              active={category === item.value}
+              className="text-caption-m-12 h-8.5 w-16.75 gap-1 border-0 px-3 py-2 shadow-[0_2px_4px_0_rgba(0,0,0,0.12)]"
+              variant="fillMedium"
               onClick={() => handleCategoryChange(item.value)}
             >
               <CategoryIcon aria-hidden className="size-4.5" />
