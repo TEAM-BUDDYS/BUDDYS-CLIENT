@@ -50,7 +50,7 @@ export interface PostDetail {
   title: string;
   imageUrls: string[];
   country: PostDetailCountry;
-  city: PostDetailCity;
+  city: PostDetailCity | null;
   startDate: string;
   endDate: string;
   recruitmentCountType: RecruitmentCountType;

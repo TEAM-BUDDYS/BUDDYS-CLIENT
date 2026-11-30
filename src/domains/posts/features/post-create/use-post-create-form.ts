@@ -82,7 +82,7 @@ const isRequiredDetailComplete = (
 };
 
 export const usePostCreateForm = (initialPost?: PostDetail) => {
-  const initialCity: City | null = initialPost
+  const initialCity: City | null = initialPost?.city
     ? {
         id: initialPost.city.cityId,
         name: initialPost.city.name,
@@ -133,13 +133,17 @@ export const usePostCreateForm = (initialPost?: PostDetail) => {
     setDetail((prevDetail) => ({ ...prevDetail, ...nextDetail }));
   };
 
+  const clearCity = () => {
+    setCity('');
+    setSelectedCity(null);
+  };
+
   const handleCountryKeywordChange = (value: string) => {
     setCountryKeyword(value);
 
     if (selectedCountry && selectedCountry.name !== value) {
       setSelectedCountry(null);
-      setCity('');
-      setSelectedCity(null);
+      clearCity();
     }
   };
 
@@ -150,8 +154,7 @@ export const usePostCreateForm = (initialPost?: PostDetail) => {
     setSelectedCountry(value);
 
     if (shouldResetCity) {
-      setCity('');
-      setSelectedCity(null);
+      clearCity();
     }
   };
 
@@ -201,7 +204,6 @@ export const usePostCreateForm = (initialPost?: PostDetail) => {
   const getCompleteFormValues = () => {
     if (
       !selectedCountry ||
-      !selectedCity ||
       !dateRange.startDate ||
       !isRequiredDetailComplete(detail)
     ) {
@@ -242,12 +244,6 @@ export const usePostCreateForm = (initialPost?: PostDetail) => {
 
     const { detail, endDate, selectedCity, selectedCountry, startDate } =
       completeFormValues;
-    const cityId = selectedCity.id;
-
-    if (cityId == null) {
-      return null;
-    }
-
     const tagIds = [
       ...detail.activityTagIds,
       ...detail.interestTagIds,
@@ -256,7 +252,7 @@ export const usePostCreateForm = (initialPost?: PostDetail) => {
 
     return {
       countryId: selectedCountry.id,
-      cityId,
+      ...(selectedCity && { cityId: selectedCity.id }),
       title: detail.title.trim(),
       content: detail.content.trim(),
       startDate: formatDateToIsoDate(startDate),
@@ -281,6 +277,7 @@ export const usePostCreateForm = (initialPost?: PostDetail) => {
     handleCountrySelect,
     setDateRange,
     updateDetail,
+    clearCity,
     handleCityChange,
     handleCitySelect,
     addImages,

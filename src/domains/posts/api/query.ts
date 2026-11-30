@@ -102,6 +102,7 @@ const getPostDetail = async (postId: number): Promise<PostDetail> => {
 
   return {
     ...response.data,
+    city: response.data.city ?? null,
     conditions: {
       ...conditions,
       travelTypes: conditions?.travelTypes ?? [],

@@ -53,10 +53,7 @@ export const PostCreateFlow = ({ initialPost }: PostCreateFlowProps) => {
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
   const postCreateForm = usePostCreateForm(initialPost);
   const { clearSubmitError, isSubmitting, submitErrorMessage, submitPost } =
-    usePostSubmit({
-      postId: initialPost?.postId,
-      initialTitle: initialPost?.title,
-    });
+    usePostSubmit(initialPost);
   const citySearch = useCitySearch({
     countryId: postCreateForm.selectedCountry?.id,
     keyword: postCreateForm.city,
@@ -104,6 +101,11 @@ export const PostCreateFlow = ({ initialPost }: PostCreateFlowProps) => {
     }
 
     setCurrentStep(NEXT_STEP_BY_STEP[currentStep]);
+  };
+
+  const handleCitySkipClick = () => {
+    postCreateForm.clearCity();
+    setCurrentStep(NEXT_STEP_BY_STEP[2]);
   };
 
   const handleDateClick = () => {
@@ -207,6 +209,15 @@ export const PostCreateFlow = ({ initialPost }: PostCreateFlowProps) => {
               : `${submitActionLabel}하기`
             : '다음'}
         </Button>
+        {currentStep === 2 && (
+          <button
+            className="text-body-r-14 text-gray-500"
+            type="button"
+            onClick={handleCitySkipClick}
+          >
+            건너뛰기
+          </button>
+        )}
       </div>
     </main>
   );
