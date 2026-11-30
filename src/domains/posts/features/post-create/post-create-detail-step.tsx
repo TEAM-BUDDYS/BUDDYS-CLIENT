@@ -92,9 +92,10 @@ export const PostCreateDetailStep = ({
             동행 유형
           </FormLabel>
           <ChipOptionGroup
+            multiple
             options={COMPANION_TYPE_OPTIONS}
-            selectedValues={value.companionType ? [value.companionType] : []}
-            onChange={(values) => onChange({ companionType: values[0] ?? '' })}
+            selectedValues={value.companionTypes}
+            onChange={(companionTypes) => onChange({ companionTypes })}
           />
         </div>
         <div className="flex flex-col gap-4">

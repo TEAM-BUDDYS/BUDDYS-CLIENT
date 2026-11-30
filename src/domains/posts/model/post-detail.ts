@@ -35,7 +35,7 @@ interface PostDetailAuthor {
 interface PostDetailConditions {
   ageConditions: AgeConditionType[];
   genderConditions: GenderType[];
-  travelType: CompanionType;
+  travelTypes: CompanionType[];
   activityTags: PostDetailTag[];
   interestTags: PostDetailTag[];
   travelStyleTags: PostDetailTag[];
