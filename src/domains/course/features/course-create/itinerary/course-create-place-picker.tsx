@@ -112,6 +112,13 @@ export const CourseCreatePlacePicker = ({
   );
   const hasVisiblePlaces = visiblePlaces.length > 0;
   const resultMessages = PLACE_RESULT_MESSAGES[placeResults.mode];
+  const selectedCategoryLabel = PLACE_CATEGORIES.find(
+    (item) => item.value === category,
+  )?.label;
+  const emptyMessage =
+    placeResults.mode === 'idle' && selectedCategoryLabel
+      ? `${selectedCategoryLabel} 필터가 선택됐어요. 검색어를 입력해 장소를 찾아보세요.`
+      : resultMessages.emptyMessage;
   const {
     clearSelectedPlace,
     selectedPlace: focusedPlace,
@@ -365,7 +372,7 @@ export const CourseCreatePlacePicker = ({
               !placeResults.isLoading &&
               !placeResults.isError && (
                 <p className="text-body-r-14 py-16 text-center text-gray-500">
-                  {resultMessages.emptyMessage}
+                  {emptyMessage}
                 </p>
               )}
           </div>

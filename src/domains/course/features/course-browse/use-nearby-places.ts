@@ -71,7 +71,11 @@ export const useNearbyPlaces = ({
       queryKey: PLACE_QUERY_KEY.NEARBY(nearbyParams),
       exact: true,
     });
-  }, [enabled, nearbyParams, queryClient]);
+    void queryClient.cancelQueries({
+      queryKey: PLACE_QUERY_KEY.SEARCH(searchParams),
+      exact: true,
+    });
+  }, [enabled, nearbyParams, queryClient, searchParams]);
   const { fetchNextPage, hasNextPage, isFetchingNextPage } = searchQuery;
   const places = useMemo(() => {
     if (!isSearchMode) return nearbyQuery.data ?? EMPTY_PLACES;
