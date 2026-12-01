@@ -1046,8 +1046,50 @@ export interface paths {
     /**
      * 장소 사진 프록시
      * @description 장소의 대표 사진 URL로 302 리다이렉트합니다. 구글 API 키를 클라이언트에 노출하지 않기 위한 프록시입니다.
+     *
+     *     사진은 아래 순서로 찾습니다.
+     *     1. GOOGLE: 구글 장소 사진 (캐시 우선, 일일 호출 한도 안에서만 조회)
+     *     2. USER: 사용자가 코스에 올린 사진 (그 장소 하나만 들어간 일차의 첫 사진). 구글 한도 초과·장애·사진 없음일 때
+     *     3. UNSPLASH: 장소가 속한 도시로 검색한 Unsplash 사진
+     *
+     *     모두 없으면 404(PLACE-E002)를 내려주며, 앱은 기본 이미지를 보여줍니다.
+     *
+     *     웹에서는 리다이렉트 응답 헤더를 읽을 수 없으므로, Unsplash 작가 표기가 필요하면 GET /api/v1/places/{placeId}/photo/info를 사용하세요.
+     *
+     *     응답 헤더
+     *     - X-Photo-Source: USER | GOOGLE | UNSPLASH
+     *     - X-Photo-Author-Name: (UNSPLASH만) 작가 이름, UTF-8 퍼센트 인코딩
+     *     - X-Photo-Author-Url: (UNSPLASH만) 작가 Unsplash 프로필 URL
+     *     - Cache-Control: private, max-age=1800
+     *
+     *     UNSPLASH 사진은 Unsplash 가이드라인에 따라 화면에 "Photo by {작가} on Unsplash" 표시가 필요합니다.
      */
     get: operations['getPlacePhoto'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/places/{placeId}/photo/info': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * 장소 사진 정보 조회
+     * @description 장소 대표 사진의 URL과 출처, 작가 정보를 JSON으로 내려줍니다. 사진을 찾는 순서와 규칙은 장소 사진 프록시 API와 같습니다.
+     *
+     *     웹은 리다이렉트 응답 헤더를 읽을 수 없으므로, 사진을 화면에 표시할 때 이 API로 url을 받아 img src에 넣어 주세요.
+     *     source가 UNSPLASH면 Unsplash 가이드라인에 따라 "Photo by {authorName} on Unsplash" 표기가 필요합니다.
+     *
+     *     모두 없으면 404(PLACE-E002)를 내려주며, 앱은 기본 이미지를 보여줍니다.
+     */
+    get: operations['getPlacePhotoInfo'];
     put?: never;
     post?: never;
     delete?: never;
@@ -1575,7 +1617,7 @@ export interface components {
        */
       title: string;
       /**
-       * @description 코스 소개
+       * @description 코스 소개. 최대 300자
        * @example 2박 3일 코스로 다녀왔다. 버디즈로 구한 동행 친구와 함께했다.
        */
       content?: string;
@@ -1732,10 +1774,10 @@ export interface components {
       countryId: number;
       /**
        * Format: int64
-       * @description 도시 ID
+       * @description 도시 ID. 선택사항이며, 미전달 시 도시 미정
        * @example 10
        */
-      cityId: number;
+      cityId?: number;
       /**
        * Format: date
        * @description 동행 시작일
@@ -1754,7 +1796,7 @@ export interface components {
        */
       title: string;
       /**
-       * @description 게시글 본문
+       * @description 게시글 본문. 최대 300자
        * @example 안녕하세요. 파리 근교 여행 동행을 구합니다.
        */
       content: string;
@@ -1775,18 +1817,21 @@ export interface components {
        */
       genderConditions: ('MALE' | 'FEMALE')[];
       /**
-       * @description 동행 유형. FULL_TRIP(여행 전체 동행), PARTIAL_TRIP(여행 부분 동행), ACCOMMODATION_SHARE(숙박 공유), TOUR(투어 동행), MEAL(식사 동행), DAILY_LIFE(생활 동행), GROUP_PURCHASE(공동 구매)
-       * @example FULL_TRIP
-       * @enum {string}
+       * @description 동행 유형 목록. 한 개 이상 선택하며 같은 유형을 중복으로 보낼 수 없습니다. FULL_TRIP(여행 전체 동행), PARTIAL_TRIP(여행 부분 동행), ACCOMMODATION_SHARE(숙박 공유), TOUR(투어 동행), MEAL(식사 동행), DAILY_LIFE(생활 동행), GROUP_PURCHASE(공동 구매)
+       * @example [
+       *       "FULL_TRIP",
+       *       "MEAL"
+       *     ]
        */
-      companionType:
+      companionTypes: (
         | 'FULL_TRIP'
         | 'PARTIAL_TRIP'
         | 'ACCOMMODATION_SHARE'
         | 'TOUR'
         | 'MEAL'
         | 'DAILY_LIFE'
-        | 'GROUP_PURCHASE';
+        | 'GROUP_PURCHASE'
+      )[];
       /**
        * @description 모집 인원. UNDECIDED(미정), ONE(1인), TWO(2인), THREE(3인), FOUR_OR_MORE(4인 이상)
        * @example TWO
@@ -1984,7 +2029,7 @@ export interface components {
        */
       title: string;
       /**
-       * @description 코스 소개
+       * @description 코스 소개. 최대 300자
        * @example 2박 3일 코스로 다녀왔다. 버디즈로 구한 동행 친구와 함께했다.
        */
       content?: string;
@@ -2290,13 +2335,13 @@ export interface components {
     UpdatePostRequest: {
       /**
        * Format: int64
-       * @description 전달하면 국가를 수정하며 cityId도 함께 전달해야 합니다. 미전달 시 기존 국가 유지, null 불가
+       * @description 전달하면 국가를 수정합니다. cityId 없이 국가만 변경하면 기존 도시는 해제됩니다. 미전달 시 기존 국가 유지, null 불가
        * @example 1
        */
       countryId?: number;
       /**
        * Format: int64
-       * @description 도시만 변경하면 기존 국가, 국가와 함께 변경하면 변경할 국가에 속한 도시여야 합니다. 미전달 시 기존 도시 유지, null 불가
+       * @description 도시만 변경하면 기존 국가, 국가와 함께 변경하면 변경할 국가에 속한 도시여야 합니다. null을 전달하면 도시를 해제하고, 미전달 시 기존 도시 유지
        * @example 10
        */
       cityId?: number;
@@ -2318,7 +2363,7 @@ export interface components {
        */
       title?: string;
       /**
-       * @description 전달하면 본문을 수정하고, 미전달 시 기존 값을 유지합니다. null 불가
+       * @description 전달하면 본문을 수정하고, 미전달 시 기존 값을 유지합니다. null 불가, 최대 300자
        * @example 파리 근교 여행 동행을 구합니다.
        */
       content?: string;
@@ -2327,18 +2372,21 @@ export interface components {
       /** @description 전달 시 성별 조건 전체를 교체하고, 미전달 시 유지합니다. null 및 빈 배열 불가 */
       genderConditions?: ('MALE' | 'FEMALE')[];
       /**
-       * @description 전달하면 동행 유형을 수정하고, 미전달 시 유지합니다. null 불가
-       * @example FULL_TRIP
-       * @enum {string}
+       * @description 전달 시 동행 유형 전체를 교체하고, 미전달 시 유지합니다. null, 빈 배열 및 중복 불가
+       * @example [
+       *       "FULL_TRIP",
+       *       "MEAL"
+       *     ]
        */
-      companionType?:
+      companionTypes?: (
         | 'FULL_TRIP'
         | 'PARTIAL_TRIP'
         | 'ACCOMMODATION_SHARE'
         | 'TOUR'
         | 'MEAL'
         | 'DAILY_LIFE'
-        | 'GROUP_PURCHASE';
+        | 'GROUP_PURCHASE'
+      )[];
       /**
        * @description 전달하면 모집 인원을 수정하고, 미전달 시 유지합니다. null 불가
        * @example TWO
@@ -3144,18 +3192,21 @@ export interface components {
        */
       genderConditions?: ('MALE' | 'FEMALE')[];
       /**
-       * @description 동행 유형
-       * @example MEAL
-       * @enum {string}
+       * @description 동행 유형 목록
+       * @example [
+       *       "FULL_TRIP",
+       *       "MEAL"
+       *     ]
        */
-      travelType?:
+      travelTypes?: (
         | 'FULL_TRIP'
         | 'PARTIAL_TRIP'
         | 'ACCOMMODATION_SHARE'
         | 'TOUR'
         | 'MEAL'
         | 'DAILY_LIFE'
-        | 'GROUP_PURCHASE';
+        | 'GROUP_PURCHASE'
+      )[];
       /** @description 활동 태그 목록 */
       activityTags?: components['schemas']['PostTagResponse'][];
       /** @description 관심사 태그 목록 */
@@ -3228,7 +3279,7 @@ export interface components {
       imageUrls?: string[];
       /** @description 동행 모집 국가 */
       country?: components['schemas']['PostDetailCountryResponse'];
-      /** @description 동행 모집 도시 */
+      /** @description 동행 모집 도시. 도시 미정이면 null */
       city?: components['schemas']['PostDetailCityResponse'];
       /**
        * Format: date
@@ -3429,6 +3480,35 @@ export interface components {
        * @example true
        */
       isSaved?: boolean;
+    };
+    BaseResponsePlacePhotoResponse: {
+      success?: boolean;
+      code?: string;
+      message?: string;
+      data?: components['schemas']['PlacePhotoResponse'];
+    };
+    PlacePhotoResponse: {
+      /**
+       * @description 이미지 URL. img src에 그대로 사용합니다.
+       * @example https://images.unsplash.com/photo-1499856871958-5b9627545d1a?ixid=abc&w=400&fit=max&fm=jpg&q=80
+       */
+      url: string;
+      /**
+       * @description 사진 출처
+       * @example UNSPLASH
+       * @enum {string}
+       */
+      source: 'USER' | 'GOOGLE' | 'UNSPLASH';
+      /**
+       * @description 작가 이름. UNSPLASH일 때만 값이 있고, 그 외에는 null입니다.
+       * @example Léonard Cotte
+       */
+      authorName?: string | null;
+      /**
+       * @description 작가 Unsplash 프로필 URL(utm 포함). UNSPLASH일 때만 값이 있고, 그 외에는 null입니다.
+       * @example https://unsplash.com/@ettocl?utm_source=buddys&utm_medium=referral
+       */
+      authorPageUrl?: string | null;
     };
     BaseResponsePlaceSearchResponse: {
       success?: boolean;
@@ -5419,7 +5499,7 @@ export interface operations {
         ageConditions?: ('EARLY_20S' | 'MID_20S' | 'LATE_20S' | 'OVER_30S')[];
         /** @description 성별 조건 목록 */
         genderConditions?: ('MALE' | 'FEMALE')[];
-        /** @description 동행 유형 목록 */
+        /** @description 동행 유형 목록. 선택한 유형 중 하나라도 일치하는 게시글을 조회합니다. */
         companionTypes?: (
           | 'FULL_TRIP'
           | 'PARTIAL_TRIP'
@@ -9745,7 +9825,7 @@ export interface operations {
     parameters: {
       query?: {
         /**
-         * @description 최대 가로 픽셀. 1 이상 4800 이하입니다.
+         * @description 최대 가로 픽셀. 1 이상 4800 이하이며, 400/800/1600/4800 중 요청 이상인 가장 작은 값으로 올려 조회합니다.
          * @example 400
          */
         maxWidth?: number;
@@ -9762,7 +9842,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description 리다이렉트 성공 */
+      /** @description 리다이렉트 성공. Location 헤더가 이미지 URL입니다. */
       302: {
         headers: {
           [name: string]: unknown;
@@ -9814,6 +9894,72 @@ export interface operations {
            *       "success": false,
            *       "code": "PLACE-E001",
            *       "message": "지도 서비스 응답에 실패했습니다.",
+           *       "data": null
+           *     }
+           */
+          'application/json': components['schemas']['BaseResponse'];
+        };
+      };
+    };
+  };
+  getPlacePhotoInfo: {
+    parameters: {
+      query?: {
+        /**
+         * @description 최대 가로 픽셀. 1 이상 4800 이하이며, 400/800/1600/4800 중 요청 이상인 가장 작은 값으로 올려 조회합니다.
+         * @example 400
+         */
+        maxWidth?: number;
+      };
+      header?: never;
+      path: {
+        /**
+         * @description 구글 place_id
+         * @example ChIJN1t_tDeuEmsRUsoyG83frY4
+         */
+        placeId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 조회 성공 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['BaseResponsePlacePhotoResponse'];
+        };
+      };
+      /** @description 잘못된 요청 */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "success": false,
+           *       "code": "GLB-E001",
+           *       "message": "잘못된 요청입니다.",
+           *       "data": null
+           *     }
+           */
+          'application/json': components['schemas']['BaseResponse'];
+        };
+      };
+      /** @description 사진 없음 */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "success": false,
+           *       "code": "PLACE-E002",
+           *       "message": "장소 사진을 찾을 수 없습니다.",
            *       "data": null
            *     }
            */

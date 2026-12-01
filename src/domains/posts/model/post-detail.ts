@@ -35,7 +35,7 @@ interface PostDetailAuthor {
 interface PostDetailConditions {
   ageConditions: AgeConditionType[];
   genderConditions: GenderType[];
-  travelType: CompanionType;
+  travelTypes: CompanionType[];
   activityTags: PostDetailTag[];
   interestTags: PostDetailTag[];
   travelStyleTags: PostDetailTag[];
@@ -50,7 +50,7 @@ export interface PostDetail {
   title: string;
   imageUrls: string[];
   country: PostDetailCountry;
-  city: PostDetailCity;
+  city: PostDetailCity | null;
   startDate: string;
   endDate: string;
   recruitmentCountType: RecruitmentCountType;

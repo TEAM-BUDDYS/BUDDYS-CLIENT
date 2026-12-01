@@ -94,10 +94,12 @@ export const PostDetailContentSection = ({
           <PostCarousel imageUrls={post.imageUrls} title={post.title} />
 
           <div className="flex flex-col gap-2">
-            <PostDetailMetaItem
-              icon={<LocationIcon className="size-4" />}
-              label={cityLabel}
-            />
+            {cityLabel && (
+              <PostDetailMetaItem
+                icon={<LocationIcon className="size-4" />}
+                label={cityLabel}
+              />
+            )}
             {dateLabel && (
               <PostDetailMetaItem
                 icon={<CalendarIcon className="size-4" />}

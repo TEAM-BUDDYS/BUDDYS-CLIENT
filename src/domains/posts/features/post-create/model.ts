@@ -37,7 +37,7 @@ export interface PostCreateDetailFormState {
   content: string;
   ageConditions: AgeConditionType[];
   genderConditions: PostCreateGenderConditionType[];
-  companionType: CompanionType | '';
+  companionTypes: CompanionType[];
   recruitmentCountType: RecruitmentCountType | '';
   activityTagIds: number[];
   interestTagIds: number[];
