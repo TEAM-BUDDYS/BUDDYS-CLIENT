@@ -262,7 +262,13 @@ export const CourseDetailDayMap = ({ days }: CourseDetailDayMapProps) => {
     >
       {mapContent}
       {navigation}
-      <p aria-live="polite" className="sr-only">
+      <p
+        aria-hidden="true"
+        className="text-body-sb-14 pointer-events-none absolute top-2.5 left-2.5 z-10 rounded-lg bg-gray-800 px-2.5 py-1 text-white"
+      >
+        {`Day ${activeDay.dayNumber}`}
+      </p>
+      <p aria-live="polite" aria-atomic="true" className="sr-only">
         {`${activeDay.dayNumber}일차 일정`}
       </p>
     </section>

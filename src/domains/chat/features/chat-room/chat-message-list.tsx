@@ -66,6 +66,48 @@ export const ChatMessageList = ({
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView();
+
+    const container = scrollContainerRef.current;
+
+    if (!container) {
+      return;
+    }
+
+    let previousHeight = container.clientHeight;
+    let previousWidth = container.clientWidth;
+    const isViewingLatestMessage = () =>
+      container.scrollHeight - container.clientHeight - container.scrollTop <=
+      (bottomRef.current?.offsetHeight ?? 0) + 1;
+    let wasViewingLatestMessage = isViewingLatestMessage();
+    const handleScroll = () => {
+      if (
+        container.clientHeight !== previousHeight ||
+        container.clientWidth !== previousWidth
+      ) {
+        return;
+      }
+
+      wasViewingLatestMessage = isViewingLatestMessage();
+    };
+    const observer = new ResizeObserver(() => {
+      const height = container.clientHeight;
+
+      if (height < previousHeight && wasViewingLatestMessage) {
+        container.scrollTop = container.scrollHeight;
+      }
+
+      previousHeight = height;
+      previousWidth = container.clientWidth;
+      wasViewingLatestMessage = isViewingLatestMessage();
+    });
+
+    container.addEventListener('scroll', handleScroll, { passive: true });
+    observer.observe(container);
+
+    return () => {
+      container.removeEventListener('scroll', handleScroll);
+      observer.disconnect();
+    };
   }, [latestMessageId]);
 
   return (

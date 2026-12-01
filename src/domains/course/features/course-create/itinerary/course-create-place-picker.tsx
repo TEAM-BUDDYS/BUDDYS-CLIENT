@@ -1,12 +1,11 @@
 'use client';
 
 import type { ComponentType, KeyboardEvent, SVGProps } from 'react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import type { Place } from '@/domains/course/api/type';
 import { CourseMap } from '@/domains/course/components/course-map/course-map';
 import { useCoursePlaceSelection } from '@/domains/course/hook/use-course-place-selection';
-import type { CourseMapCenter } from '@/domains/course/model/course-map';
 import {
   type CourseMapCategory,
   mergeCoursePlaces,
@@ -53,9 +52,9 @@ const PLACE_CATEGORIES: {
 const RESULT_SHEET_OVERLAY_RATIO = 0.57;
 
 const PLACE_RESULT_MESSAGES = {
-  nearby: {
-    label: '주변 장소',
-    emptyMessage: '주변 장소가 없어요.',
+  idle: {
+    label: '장소 선택',
+    emptyMessage: '장소를 검색하거나 지도에서 선택해 주세요.',
   },
   search: {
     label: '장소 검색 결과',
@@ -92,10 +91,6 @@ export const CourseCreatePlacePicker = ({
   const [pinnedPlace, setPinnedPlace] = useState<Place>();
   const [cameraRequestId, setCameraRequestId] = useState(0);
   const [isBookmarkMode, setIsBookmarkMode] = useState(false);
-  const [nearbyCenter, setNearbyCenter] = useState<CourseMapCenter | null>(
-    null,
-  );
-  const mapCenterRef = useRef<CourseMapCenter | null>(null);
   const resultScrollRef = useRef<HTMLDivElement>(null);
   const [isResultSheetOpen, setIsResultSheetOpen] = useState(true);
   const isResultSheetVisible = isResultSheetOpen && !isVirtualKeyboardOpen;
@@ -105,7 +100,6 @@ export const CourseCreatePlacePicker = ({
     fallbackPlaces,
     keyword,
     category,
-    nearbyCenter,
     isBookmarkMode,
     isSheetOpen: isResultSheetOpen,
   });
@@ -118,6 +112,13 @@ export const CourseCreatePlacePicker = ({
   );
   const hasVisiblePlaces = visiblePlaces.length > 0;
   const resultMessages = PLACE_RESULT_MESSAGES[placeResults.mode];
+  const selectedCategoryLabel = PLACE_CATEGORIES.find(
+    (item) => item.value === category,
+  )?.label;
+  const emptyMessage =
+    placeResults.mode === 'idle' && selectedCategoryLabel
+      ? `${selectedCategoryLabel} 필터가 선택됐어요. 검색어를 입력해 장소를 찾아보세요.`
+      : resultMessages.emptyMessage;
   const {
     clearSelectedPlace,
     selectedPlace: focusedPlace,
@@ -138,10 +139,6 @@ export const CourseCreatePlacePicker = ({
   };
 
   const handleKeywordChange = (value: string) => {
-    if (value.trim().length === 0) {
-      setNearbyCenter(mapCenterRef.current ?? placeResults.searchCenter);
-    }
-
     setKeyword(value);
     setIsBookmarkMode(false);
     clearPlacePreview();
@@ -155,15 +152,10 @@ export const CourseCreatePlacePicker = ({
     event.currentTarget.blur();
   };
 
-  const handleMapCenterChange = useCallback((center: CourseMapCenter) => {
-    mapCenterRef.current = center;
-  }, []);
-
   const handleCategoryChange = (nextCategory: CourseMapCategory) => {
     setCategory((currentCategory) =>
       currentCategory === nextCategory ? undefined : nextCategory,
     );
-    setNearbyCenter(mapCenterRef.current ?? placeResults.searchCenter);
     setIsBookmarkMode(false);
     clearPlacePreview();
     setIsResultSheetOpen(true);
@@ -173,7 +165,6 @@ export const CourseCreatePlacePicker = ({
     setIsBookmarkMode(!isBookmarkMode || !isResultSheetOpen);
     setKeyword('');
     setCategory(undefined);
-    setNearbyCenter(mapCenterRef.current ?? placeResults.searchCenter);
     clearPlacePreview();
     setIsResultSheetOpen(true);
   };
@@ -271,7 +262,6 @@ export const CourseCreatePlacePicker = ({
         cameraRequestId={cameraRequestId}
         selectedPlace={focusedPlace}
         places={visiblePlaces}
-        onCenterChange={handleMapCenterChange}
         onPlaceSelect={handleMapPlaceSelect}
         onPoiSelect={(poi) => void handlePoiSelect(poi)}
       />
@@ -301,16 +291,13 @@ export const CourseCreatePlacePicker = ({
       <div className="absolute top-17 left-5 z-10 flex max-w-[calc(100%-40px)] scrollbar-none gap-2 overflow-x-auto [&::-webkit-scrollbar]:hidden">
         {PLACE_CATEGORIES.map((item) => {
           const CategoryIcon = item.icon;
-          const isActive = category === item.value;
 
           return (
             <ChipButton
               key={item.value}
-              active={isActive}
-              className={cn(
-                'text-caption-m-12 gap-1 border-0 bg-white shadow-[0_2px_4px_rgba(0,0,0,0.2)]',
-                isActive ? 'text-mint-300' : 'text-gray-500',
-              )}
+              active={category === item.value}
+              className="text-caption-m-12 h-8.5 w-16.75 gap-1 border-0 px-3 py-2 shadow-[0_2px_4px_0_rgba(0,0,0,0.12)]"
+              variant="fillMedium"
               onClick={() => handleCategoryChange(item.value)}
             >
               <CategoryIcon aria-hidden className="size-4.5" />
@@ -385,7 +372,7 @@ export const CourseCreatePlacePicker = ({
               !placeResults.isLoading &&
               !placeResults.isError && (
                 <p className="text-body-r-14 py-16 text-center text-gray-500">
-                  {resultMessages.emptyMessage}
+                  {emptyMessage}
                 </p>
               )}
           </div>

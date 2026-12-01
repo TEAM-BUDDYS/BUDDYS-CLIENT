@@ -73,9 +73,9 @@ export const BookmarkedPlaceContent = ({
 
   return (
     <>
-      <ul className="flex flex-col gap-6 divide-y-1 divide-gray-50">
+      <ul className="flex flex-col gap-6">
         {items.map(({ place, description }) => (
-          <li key={place.placeId} className="pb-6">
+          <li key={place.placeId}>
             <CourseSaveCard
               place={place}
               description={description}
