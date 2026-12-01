@@ -89,9 +89,9 @@ export const NearbyCourseContent = ({
 
   return (
     <>
-      <ul className="flex flex-col gap-6 divide-y-1 divide-gray-50">
+      <ul className="divide-y-2 divide-gray-50/50">
         {items.map(({ place, description }) => (
-          <li key={place.placeId} className="pb-6">
+          <li key={place.placeId} className="py-4 first:pt-0 last:pb-0">
             <CourseSaveCard
               place={place}
               description={description}

@@ -29,8 +29,8 @@ export const CourseSelectCard = ({
       : null;
 
   return (
-    <article className="flex w-full items-center gap-4">
-      <div className="relative min-w-0 flex-1">
+    <article className="flex h-25 w-full items-center gap-4">
+      <div className="relative flex h-full min-w-0 flex-1 items-center">
         <button
           aria-labelledby={`${headingId} ${focusActionId}`}
           className="focus-visible:outline-mint-300 absolute inset-0 z-10 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid"
@@ -42,7 +42,7 @@ export const CourseSelectCard = ({
           </span>
         </button>
 
-        <div className="flex flex-col gap-1">
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
           <h3 id={headingId} className="text-body-sb-16 truncate text-gray-800">
             {displayName}
           </h3>
