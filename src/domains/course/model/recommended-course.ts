@@ -16,5 +16,5 @@ export const COURSE_CATEGORIES = [
   { id: 3, name: '카페 탐방' },
   { id: 4, name: '쇼핑' },
   { id: 5, name: '문화생활' },
-  { id: 6, name: '일상생활' },
+  { id: 6, name: '사진 촬영' },
 ] as const;
