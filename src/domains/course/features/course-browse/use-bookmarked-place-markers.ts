@@ -27,9 +27,7 @@ export const useBookmarkedPlaceMarkers = ({
 
   return {
     hasError: bounds !== null && query.isError,
-    isLoading:
-      bounds !== null &&
-      (query.isPending || query.isFetching || query.isPlaceholderData),
+    isLoading: bounds !== null && query.isFetching,
     places,
     refetch: query.refetch,
   };
