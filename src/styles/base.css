@@ -1,4 +1,22 @@
 @layer base {
+  :root {
+    --bottom-navigation-tab-height: 58px;
+    --bottom-navigation-safe-area: 0px;
+    --bottom-navigation-height: calc(
+      var(--bottom-navigation-tab-height) + var(--bottom-navigation-safe-area)
+    );
+  }
+
+  :root[data-navigation-environment='ios'] {
+    --bottom-navigation-tab-height: 50px;
+    --bottom-navigation-safe-area: max(34px, env(safe-area-inset-bottom, 0px));
+  }
+
+  :root[data-navigation-environment='android'] {
+    --bottom-navigation-tab-height: 50px;
+    --bottom-navigation-safe-area: max(14px, env(safe-area-inset-bottom, 0px));
+  }
+
   html,
   body {
     width: 100%;
