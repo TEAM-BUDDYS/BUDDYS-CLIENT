@@ -317,7 +317,7 @@ export default function CoursePage() {
 
   return (
     <>
-      <main className="fixed inset-0 mx-auto w-full max-w-107.5 min-w-93.75 pb-14.5">
+      <main className="fixed inset-0 mx-auto w-full max-w-107.5 min-w-93.75 pb-[var(--bottom-navigation-height)]">
         <Header
           className="absolute top-0 left-0 z-10 bg-transparent"
           hasBackButton

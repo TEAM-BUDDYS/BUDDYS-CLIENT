@@ -33,7 +33,7 @@ export default function Home() {
           </>
         }
       />
-      <main className="px-4 pt-2 pb-33">
+      <main className="px-4 pt-2 pb-[calc(var(--bottom-navigation-height)+74px)]">
         <PostCreateBanner />
         <TodayBuddySection />
         <div className="mt-6 flex flex-col gap-15">
