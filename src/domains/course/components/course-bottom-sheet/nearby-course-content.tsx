@@ -1,5 +1,6 @@
 import type { Place } from '@/domains/course/api/type';
 import { CourseSaveCard } from '@/domains/course/components/course-save-card/course-save-card';
+import { useCourseBrowse } from '@/domains/course/features/course-browse/course-browse-provider';
 import type { NearbyCourseItem } from '@/domains/course/model/course-place';
 import { AsyncErrorState, AsyncLoadingState } from '@/shared/components/ui';
 import { useInfiniteScroll } from '@/shared/hooks/use-infinite-scroll';
@@ -35,6 +36,7 @@ export const NearbyCourseContent = ({
   onLoadMore,
   onRetry,
 }: NearbyCourseContentProps) => {
+  const { hasLocationPermissionError } = useCourseBrowse();
   const loadMoreRef = useInfiniteScroll<HTMLDivElement>({
     enabled:
       hasNextPage &&
@@ -63,14 +65,18 @@ export const NearbyCourseContent = ({
         className="min-h-60"
         title={
           hasLocationError
-            ? '현재 위치를 불러오지 못했어요'
+            ? hasLocationPermissionError
+              ? '위치 권한이 꺼져 있어요'
+              : '현재 위치를 확인하지 못했어요'
             : isSearchMode
               ? '검색 결과를 불러오지 못했어요'
               : '근처 장소를 불러오지 못했어요'
         }
         description={
           hasLocationError
-            ? '위치 권한을 확인한 뒤 다시 시도해 주세요.'
+            ? hasLocationPermissionError
+              ? '브라우저 또는 기기 설정에서 위치 권한을 허용한 뒤 다시 시도해 주세요.'
+              : '잠시 후 다시 시도해 주세요.'
             : undefined
         }
         retryLabel={hasLocationError ? '위치 다시 불러오기' : undefined}
