@@ -17,6 +17,10 @@
     --bottom-navigation-safe-area: max(14px, env(safe-area-inset-bottom, 0px));
   }
 
+  :root:has([data-bottom-navigation]) {
+    --toast-default-bottom-offset: calc(var(--bottom-navigation-height) + 14px);
+  }
+
   html,
   body {
     width: 100%;

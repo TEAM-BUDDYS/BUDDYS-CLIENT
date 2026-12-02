@@ -10,6 +10,7 @@ import { MapFloatingControls } from '@/domains/course/components/map-floating-co
 import { useCourseBrowse } from '@/domains/course/features/course-browse/course-browse-provider';
 import { useBookmarkedPlaceMarkers } from '@/domains/course/features/course-browse/use-bookmarked-place-markers';
 import { useBookmarkedPlaces } from '@/domains/course/features/course-browse/use-bookmarked-places';
+import { useCollapsedSheetHeight } from '@/domains/course/features/course-browse/use-collapsed-sheet-height';
 import { useNearbyPlaces } from '@/domains/course/features/course-browse/use-nearby-places';
 import { usePlaceBookmark } from '@/domains/course/features/course-browse/use-place-bookmark';
 import { useCoursePlaceSelection } from '@/domains/course/hook/use-course-place-selection';
@@ -43,6 +44,8 @@ const MAP_CATEGORY_ITEMS = [
 
 export default function CoursePage() {
   const router = useRouter();
+  const { height: collapsedSheetHeight, measurementRef } =
+    useCollapsedSheetHeight();
   const { showToast } = useToast();
   const bottomSheetRef = useRef<HTMLDivElement>(null);
   const [mapBounds, setMapBounds] = useState<CourseMapBounds | null>(null);
@@ -317,6 +320,11 @@ export default function CoursePage() {
 
   return (
     <>
+      <div
+        ref={measurementRef}
+        aria-hidden="true"
+        className="pointer-events-none invisible fixed h-[calc(var(--bottom-navigation-height)+20px)] w-0"
+      />
       <main className="fixed inset-0 mx-auto w-full max-w-107.5 min-w-93.75 pb-[var(--bottom-navigation-height)]">
         <Header
           className="absolute top-0 left-0 z-10 bg-transparent"
@@ -372,7 +380,9 @@ export default function CoursePage() {
                 ? 0.59
                 : undefined
           }
-          bottomOverlayHeight={bottomSheetPosition === 'collapsed' ? 78 : 0}
+          bottomOverlayHeight={
+            bottomSheetPosition === 'collapsed' ? collapsedSheetHeight : 0
+          }
           cameraTarget={locationCameraTarget}
           currentLocation={currentLocation}
           places={mapPlaces}
@@ -403,6 +413,7 @@ export default function CoursePage() {
         </div>
 
         <CourseBottomSheet
+          collapsedHeight={collapsedSheetHeight}
           contentRef={bottomSheetRef}
           open
           position={bottomSheetPosition}
