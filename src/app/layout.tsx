@@ -4,6 +4,7 @@ import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 
 import { GoogleAnalytics } from '@/shared/analytics/google-analytics';
+import { NAVIGATION_ENVIRONMENT_SCRIPT } from '@/shared/config/navigation-environment';
 
 const pretendard = localFont({
   src: '../../public/fonts/PretendardVariable.woff2',
@@ -53,7 +54,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="ko" className={`${pretendard.variable} h-full antialiased`}>
+    <html
+      lang="ko"
+      className={`${pretendard.variable} h-full antialiased`}
+      suppressHydrationWarning
+    >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{ __html: NAVIGATION_ENVIRONMENT_SCRIPT }}
+        />
+      </head>
       <body className="min-h-dvh">
         <div className="mx-auto min-h-dvh w-full max-w-[430px] min-w-[375px] bg-white">
           <Providers>{children}</Providers>

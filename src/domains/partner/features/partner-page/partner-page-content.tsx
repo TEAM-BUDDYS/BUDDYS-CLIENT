@@ -78,7 +78,7 @@ export const PartnerPageContent = () => {
         )}
         {tab === 'recommend' && <PartnerRecommendTab />}
       </main>
-      <div className="pointer-events-none fixed bottom-18.5 left-1/2 z-40 flex w-full max-w-107.5 -translate-x-1/2 justify-end px-4">
+      <div className="pointer-events-none fixed bottom-[calc(var(--bottom-navigation-height)+16px)] left-1/2 z-40 flex w-full max-w-107.5 -translate-x-1/2 justify-end px-4">
         <IconButton
           variant="primary"
           icon={<PlusIcon />}

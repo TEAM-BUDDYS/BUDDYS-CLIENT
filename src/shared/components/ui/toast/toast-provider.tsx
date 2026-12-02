@@ -143,7 +143,9 @@ export const ToastProvider = ({
         aria-live="polite"
         className={cn(
           'pointer-events-none fixed right-0 left-0 z-60 flex justify-center px-4',
-          toast?.bottomOffsetClassName ?? bottomOffsetClassName ?? 'bottom-18',
+          toast?.bottomOffsetClassName ??
+            bottomOffsetClassName ??
+            'bottom-(--toast-default-bottom-offset,72px)',
         )}
       >
         {toast && (
