@@ -96,7 +96,7 @@ export default function CoursePage() {
     selectedPlace,
     selectedPlaceId,
     selectGooglePlace,
-    selectNearbyPlace,
+    selectKnownPlace,
     selectPlace,
     updateSelectedPlaceBookmark,
   } = useCoursePlaceSelection({
@@ -247,7 +247,7 @@ export default function CoursePage() {
   };
 
   const handlePlaceSelect = (placeId: string) => {
-    const place = selectNearbyPlace(placeId);
+    const place = selectKnownPlace(placeId);
 
     if (place) openSelectedPlace(isBookmarkMode && place.bookmarked);
   };

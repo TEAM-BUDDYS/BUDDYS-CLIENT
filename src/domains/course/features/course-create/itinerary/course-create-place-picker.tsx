@@ -123,7 +123,7 @@ export const CourseCreatePlacePicker = ({
     clearSelectedPlace,
     selectedPlace: focusedPlace,
     selectGooglePlace,
-    selectNearbyPlace,
+    selectKnownPlace,
   } = useCoursePlaceSelection({ nearbyPlaces: visiblePlaces });
   const selectedPlaceIds = new Set(draftPlaces.map(({ placeId }) => placeId));
 
@@ -170,7 +170,7 @@ export const CourseCreatePlacePicker = ({
   };
 
   const handlePlaceFocus = (placeId: string) => {
-    const place = selectNearbyPlace(placeId);
+    const place = selectKnownPlace(placeId);
 
     if (!place) return;
 
