@@ -62,7 +62,7 @@ export const NearbyCourseContent = ({
   if ((hasLocationError || hasError) && onRetry) {
     return (
       <AsyncErrorState
-        className="min-h-60"
+        className="min-h-60 [&_p]:whitespace-pre-line"
         title={
           hasLocationError
             ? hasLocationPermissionError
@@ -75,7 +75,7 @@ export const NearbyCourseContent = ({
         description={
           hasLocationError
             ? hasLocationPermissionError
-              ? '브라우저 또는 기기 설정에서 위치 권한을 허용한 뒤 다시 시도해 주세요.'
+              ? '브라우저 또는 기기 설정에서 위치 권한을 허용한 뒤\n다시 시도해 주세요.'
               : '잠시 후 다시 시도해 주세요.'
             : undefined
         }
