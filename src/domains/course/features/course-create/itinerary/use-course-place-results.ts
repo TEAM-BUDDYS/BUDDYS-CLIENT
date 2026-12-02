@@ -1,7 +1,7 @@
 'use client';
 
-import { useInfiniteQuery } from '@tanstack/react-query';
-import { useCallback, useMemo } from 'react';
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useMemo } from 'react';
 
 import { PLACE_QUERY_OPTIONS } from '@/domains/course/api/query';
 import type { Place } from '@/domains/course/api/type';
@@ -13,6 +13,7 @@ import {
   getApiPlaceCategory,
   mergeCoursePlaces,
 } from '@/domains/course/model/course-place';
+import { PLACE_QUERY_KEY } from '@/shared/api';
 import { useDebouncedValue } from '@/shared/hooks/use-debounced-value';
 
 import { COURSE_CREATE_SEARCH_DEBOUNCE_MS } from '../constants';
@@ -80,6 +81,7 @@ export const useCoursePlaceResults = ({
   isBookmarkMode,
   isSheetOpen,
 }: UseCoursePlaceResultsParams) => {
+  const queryClient = useQueryClient();
   const trimmedKeyword = keyword.trim();
   const debouncedKeyword = useDebouncedValue(
     trimmedKeyword,
@@ -117,6 +119,22 @@ export const useCoursePlaceResults = ({
     ...PLACE_QUERY_OPTIONS.BOOKMARKS({ size: BOOKMARK_PAGE_SIZE }),
     enabled: isSheetOpen && mode === 'bookmark',
   });
+  useEffect(() => {
+    if (isSheetOpen && isSearchReady) return;
+    void queryClient.cancelQueries({
+      queryKey: PLACE_QUERY_KEY.SEARCH(searchParams),
+      exact: true,
+    });
+  }, [isSearchReady, isSheetOpen, queryClient, searchParams]);
+
+  useEffect(() => {
+    if (isSheetOpen && mode === 'bookmark') return;
+    void queryClient.cancelQueries({
+      queryKey: PLACE_QUERY_KEY.BOOKMARKS({ size: BOOKMARK_PAGE_SIZE }),
+      exact: true,
+    });
+  }, [isSheetOpen, mode, queryClient]);
+
   const { fetchNextPage: fetchNextSearchPage, refetch: refetchSearch } =
     searchQuery;
   const { fetchNextPage: fetchNextBookmarkPage, refetch: refetchBookmarks } =

@@ -7,14 +7,18 @@ import { convertBookmarkedPlaceToPlace } from '@/domains/course/model/course-pla
 
 interface UseBookmarkedPlaceMarkersParams {
   bounds: CourseMapBounds | null;
+  refreshOnResume?: boolean;
 }
 
 export const useBookmarkedPlaceMarkers = ({
   bounds,
+  refreshOnResume = true,
 }: UseBookmarkedPlaceMarkersParams) => {
   const query = useQuery({
     ...PLACE_QUERY_OPTIONS.BOOKMARK_MARKERS(bounds),
     placeholderData: keepPreviousData,
+    refetchOnWindowFocus: refreshOnResume,
+    refetchOnReconnect: refreshOnResume,
   });
   const places = useMemo(
     () => query.data?.places.map(convertBookmarkedPlaceToPlace) ?? [],
@@ -22,9 +26,8 @@ export const useBookmarkedPlaceMarkers = ({
   );
 
   return {
-    dataUpdatedAt: query.dataUpdatedAt,
-    hasError: query.isError,
-    isLoading: bounds === null || query.isFetching || query.isPlaceholderData,
+    hasError: bounds !== null && query.isError,
+    isLoading: bounds !== null && query.isFetching,
     places,
     refetch: query.refetch,
   };
