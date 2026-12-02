@@ -130,6 +130,8 @@ export const CourseMap = ({
           mapId={mapId}
           defaultCenter={center}
           defaultZoom={15}
+          maxZoom={null}
+          reuseMaps
           gestureHandling="greedy"
           clickableIcons
           disableDefaultUI

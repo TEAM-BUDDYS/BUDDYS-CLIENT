@@ -364,7 +364,6 @@ export default function CoursePage() {
         <CourseMap
           bottomSheetRef={bottomSheetRef}
           cameraRequestId={cameraRequestId}
-          key={currentLocation ? 'current-location' : 'fallback-location'}
           bottomOverlayRatio={
             bottomSheetPosition === 'expanded'
               ? 0.78
