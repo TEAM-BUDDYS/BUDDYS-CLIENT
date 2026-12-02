@@ -98,7 +98,16 @@ const getPostDetail = async (postId: number): Promise<PostDetail> => {
     throw new Error(response.message || '게시글을 불러오지 못했습니다.');
   }
 
-  return response.data as PostDetail;
+  const { conditions } = response.data;
+
+  return {
+    ...response.data,
+    city: response.data.city ?? null,
+    conditions: {
+      ...conditions,
+      travelTypes: conditions?.travelTypes ?? [],
+    },
+  } as PostDetail;
 };
 
 const updatePost = async (postId: number, body: UpdatePostRequest) => {

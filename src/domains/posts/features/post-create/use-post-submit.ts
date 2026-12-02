@@ -10,6 +10,7 @@ import type {
   CreatePostRequest,
   PostErrorResponse,
 } from '@/domains/posts/api/type';
+import type { PostDetail } from '@/domains/posts/model/post-detail';
 import {
   POST_QUERY_KEY,
   RECOMMENDATION_QUERY_KEY,
@@ -21,11 +22,6 @@ import { ROUTES } from '@/shared/config';
 
 import { MAX_POST_TITLE_LENGTH } from './constants';
 import type { PostCreateImage } from './model';
-
-interface UsePostSubmitParams {
-  postId?: number;
-  initialTitle?: string;
-}
 
 const getPostSubmitErrorMessage = (error: unknown, isEditMode: boolean) => {
   const defaultMessage = `게시글을 ${isEditMode ? '수정' : '작성'}하지 못했습니다.`;
@@ -51,10 +47,7 @@ const getPostSubmitErrorMessage = (error: unknown, isEditMode: boolean) => {
   return error instanceof Error ? error.message : defaultMessage;
 };
 
-export const usePostSubmit = ({
-  postId,
-  initialTitle,
-}: UsePostSubmitParams) => {
+export const usePostSubmit = (initialPost?: PostDetail) => {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { showToast } = useToast();
@@ -65,8 +58,8 @@ export const usePostSubmit = ({
   const [submitErrorMessage, setSubmitErrorMessage] = useState<string | null>(
     null,
   );
-  const isEditMode = postId !== undefined;
-  const [originalTitle] = useState(() => initialTitle?.trim());
+  const [originalPost] = useState(() => initialPost);
+  const isEditMode = originalPost !== undefined;
 
   const clearSubmitError = () => {
     setSubmitErrorMessage(null);
@@ -76,7 +69,7 @@ export const usePostSubmit = ({
     payload: CreatePostRequest,
     images: PostCreateImage[],
   ) => {
-    const shouldSendTitle = !isEditMode || payload.title !== originalTitle;
+    const shouldSendTitle = payload.title !== originalPost?.title.trim();
     if (shouldSendTitle && payload.title.length > MAX_POST_TITLE_LENGTH) {
       setSubmitErrorMessage(
         `제목은 ${MAX_POST_TITLE_LENGTH}자 이하로 입력해 주세요.`,
@@ -114,13 +107,20 @@ export const usePostSubmit = ({
       );
       const imageUrls = [...existingImageUrls, ...uploadedImageUrls];
 
-      if (isEditMode) {
-        const { title, ...details } = payload;
+      if (originalPost) {
+        const { title, countryId, cityId, ...details } = payload;
+        const countryChanged = countryId !== originalPost.country.countryId;
+        const shouldSendCity = countryChanged
+          ? cityId !== undefined
+          : cityId !== originalPost.city?.cityId;
+
         const updatedPostId = await updatePostMutation.mutateAsync({
-          postId,
+          postId: originalPost.postId,
           body: {
             ...details,
             ...(shouldSendTitle ? { title } : {}),
+            ...(countryChanged && { countryId }),
+            ...(shouldSendCity && { cityId: cityId ?? null }),
             imageUrls,
           },
         });

@@ -25,7 +25,7 @@ const INITIAL_DETAIL_FORM: PostCreateDetailFormState = {
   content: '',
   ageConditions: [],
   genderConditions: [],
-  companionType: '',
+  companionTypes: [],
   recruitmentCountType: '',
   activityTagIds: [],
   interestTagIds: [],
@@ -44,7 +44,7 @@ const getInitialDetailForm = (
     content: initialPost.content,
     ageConditions: initialPost.conditions.ageConditions,
     genderConditions: initialPost.conditions.genderConditions,
-    companionType: initialPost.conditions.travelType,
+    companionTypes: initialPost.conditions.travelTypes,
     recruitmentCountType: initialPost.recruitmentCountType,
     activityTagIds: initialPost.conditions.activityTags.map(
       ({ tagId }) => tagId,
@@ -65,7 +65,6 @@ const isRequiredDetailComplete = (
     PostCreateGenderConditionType,
     ...PostCreateGenderConditionType[],
   ];
-  companionType: Exclude<PostCreateDetailFormState['companionType'], ''>;
   recruitmentCountType: Exclude<
     PostCreateDetailFormState['recruitmentCountType'],
     ''
@@ -76,14 +75,14 @@ const isRequiredDetailComplete = (
     detail.content.trim() &&
     detail.ageConditions.length > 0 &&
     detail.genderConditions.length > 0 &&
-    detail.companionType &&
+    detail.companionTypes.length > 0 &&
     detail.recruitmentCountType &&
     detail.activityTagIds.length > 0,
   );
 };
 
 export const usePostCreateForm = (initialPost?: PostDetail) => {
-  const initialCity: City | null = initialPost
+  const initialCity: City | null = initialPost?.city
     ? {
         id: initialPost.city.cityId,
         name: initialPost.city.name,
@@ -134,13 +133,17 @@ export const usePostCreateForm = (initialPost?: PostDetail) => {
     setDetail((prevDetail) => ({ ...prevDetail, ...nextDetail }));
   };
 
+  const clearCity = () => {
+    setCity('');
+    setSelectedCity(null);
+  };
+
   const handleCountryKeywordChange = (value: string) => {
     setCountryKeyword(value);
 
     if (selectedCountry && selectedCountry.name !== value) {
       setSelectedCountry(null);
-      setCity('');
-      setSelectedCity(null);
+      clearCity();
     }
   };
 
@@ -151,8 +154,7 @@ export const usePostCreateForm = (initialPost?: PostDetail) => {
     setSelectedCountry(value);
 
     if (shouldResetCity) {
-      setCity('');
-      setSelectedCity(null);
+      clearCity();
     }
   };
 
@@ -202,7 +204,6 @@ export const usePostCreateForm = (initialPost?: PostDetail) => {
   const getCompleteFormValues = () => {
     if (
       !selectedCountry ||
-      !selectedCity ||
       !dateRange.startDate ||
       !isRequiredDetailComplete(detail)
     ) {
@@ -243,12 +244,6 @@ export const usePostCreateForm = (initialPost?: PostDetail) => {
 
     const { detail, endDate, selectedCity, selectedCountry, startDate } =
       completeFormValues;
-    const cityId = selectedCity.id;
-
-    if (cityId == null) {
-      return null;
-    }
-
     const tagIds = [
       ...detail.activityTagIds,
       ...detail.interestTagIds,
@@ -257,14 +252,14 @@ export const usePostCreateForm = (initialPost?: PostDetail) => {
 
     return {
       countryId: selectedCountry.id,
-      cityId,
+      ...(selectedCity && { cityId: selectedCity.id }),
       title: detail.title.trim(),
       content: detail.content.trim(),
       startDate: formatDateToIsoDate(startDate),
       endDate: formatDateToIsoDate(endDate),
       ageConditions: detail.ageConditions,
       genderConditions: detail.genderConditions,
-      companionType: detail.companionType,
+      companionTypes: detail.companionTypes,
       recruitmentCountType: detail.recruitmentCountType,
       tagIds,
     };
@@ -282,6 +277,7 @@ export const usePostCreateForm = (initialPost?: PostDetail) => {
     handleCountrySelect,
     setDateRange,
     updateDetail,
+    clearCity,
     handleCityChange,
     handleCitySelect,
     addImages,

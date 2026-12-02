@@ -51,9 +51,15 @@ export const PostDetailConditionSection = ({
         ))}
       </ConditionGroup>
 
-      <ConditionGroup title="동행 유형">
-        <Chip>{POST_COMPANION_TYPE_LABELS[conditions.travelType]}</Chip>
-      </ConditionGroup>
+      {conditions.travelTypes.length > 0 && (
+        <ConditionGroup title="동행 유형">
+          {conditions.travelTypes.map((travelType) => (
+            <Chip key={travelType}>
+              {POST_COMPANION_TYPE_LABELS[travelType]}
+            </Chip>
+          ))}
+        </ConditionGroup>
+      )}
 
       {preferenceTags.length > 0 && (
         <ConditionGroup title="취향 태그">

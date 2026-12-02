@@ -20,7 +20,12 @@ export type DeletePostResponse =
 export type GetPostDetailResponse =
   components['schemas']['BaseResponsePostDetailResponse'];
 
-export type UpdatePostRequest = components['schemas']['UpdatePostRequest'];
+export type UpdatePostRequest = Omit<
+  components['schemas']['UpdatePostRequest'],
+  'cityId'
+> & {
+  cityId?: number | null;
+};
 export type UpdatePostResponse =
   components['schemas']['BaseResponseUpdatePostResponse'];
 
