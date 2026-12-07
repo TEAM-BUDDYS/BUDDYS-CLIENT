@@ -108,7 +108,7 @@ export const PostDetailProfileHeader = ({
             alt=""
             width={44}
             height={44}
-            unoptimized={Boolean(profileImageUrl)}
+            sizes="44px"
             radius="rounded-full"
             className="size-11 border border-gray-100"
           />

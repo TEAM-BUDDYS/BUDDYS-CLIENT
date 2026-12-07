@@ -180,7 +180,7 @@ export const CourseDetailOverviewSection = ({
         width={44}
         height={44}
         radius="rounded-full"
-        unoptimized={Boolean(course.author.profileImageUrl)}
+        sizes="44px"
         className="size-11 border border-gray-100"
       />
 
