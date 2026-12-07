@@ -225,6 +225,7 @@ export const CourseDetailDayMap = ({ days }: CourseDetailDayMapProps) => {
           defaultZoom={SINGLE_PLACE_ZOOM}
           maxZoom={16}
           gestureHandling="cooperative"
+          keyboardShortcuts
           disableDefaultUI
           reuseMaps
         >
