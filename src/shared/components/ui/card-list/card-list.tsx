@@ -4,7 +4,8 @@ import Link from 'next/link';
 
 import { cn } from '@/lib/cn';
 import { BookmarkButton } from '@/shared/components/ui/bookmark-button/bookmark-button';
-import { CommonImage } from '@/shared/components/ui/common-image/common-image';
+
+import { CardListImages } from './card-list-images';
 
 interface CardListProps {
   title: string;
@@ -66,24 +67,7 @@ export const CardList = ({
         />
       </div>
 
-      <div
-        role="group"
-        aria-label={`${title} 이미지 목록`}
-        tabIndex={0}
-        className="focus-visible:outline-mint-300 flex w-full scrollbar-none items-center gap-2 overflow-x-auto overscroll-x-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid [&::-webkit-scrollbar]:hidden"
-      >
-        {images.map((src, index) => (
-          <CommonImage
-            key={src}
-            src={src}
-            alt={`${title} 이미지 ${index + 1}`}
-            width={100}
-            height={100}
-            radius="rounded-xl"
-            className="size-25"
-          />
-        ))}
-      </div>
+      <CardListImages title={title} images={images} href={href} />
     </article>
   );
 };

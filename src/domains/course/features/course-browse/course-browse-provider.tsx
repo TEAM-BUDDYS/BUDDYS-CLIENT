@@ -25,6 +25,7 @@ interface CourseBrowseContextValue {
   bottomSheetTab: CourseTabValue;
   currentLocation: CourseMapCenter | null;
   currentLocationStatus: CurrentLocationStatus;
+  hasLocationPermissionError: boolean;
   isBookmarkMode: boolean;
   isCurrentLocationVisible: boolean;
   refetchCurrentLocation: () => Promise<CourseMapCenter | null>;
@@ -69,8 +70,14 @@ export const CourseBrowseProvider = ({
   const {
     currentLocation,
     status: currentLocationStatus,
+    error: currentLocationError,
     refetchCurrentLocation,
   } = useCurrentLocation({ requestOnMount: false });
+
+  const hasLocationPermissionError =
+    currentLocationError !== null &&
+    'code' in currentLocationError &&
+    currentLocationError.code === 1;
 
   const value = useMemo(
     () => ({
@@ -78,6 +85,7 @@ export const CourseBrowseProvider = ({
       bottomSheetTab,
       currentLocation,
       currentLocationStatus,
+      hasLocationPermissionError,
       isBookmarkMode,
       isCurrentLocationVisible,
       refetchCurrentLocation,
@@ -99,6 +107,7 @@ export const CourseBrowseProvider = ({
       bottomSheetTab,
       currentLocation,
       currentLocationStatus,
+      hasLocationPermissionError,
       isBookmarkMode,
       isCurrentLocationVisible,
       refetchCurrentLocation,
