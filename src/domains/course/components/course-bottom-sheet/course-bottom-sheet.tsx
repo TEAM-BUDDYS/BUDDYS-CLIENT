@@ -1,4 +1,4 @@
-import type { Ref } from 'react';
+import { type Ref, useMemo } from 'react';
 
 import type { Place } from '@/domains/course/api/type';
 import {
@@ -12,19 +12,14 @@ import { BookmarkedPlaceContent } from './bookmarked-place-content';
 import { NearbyCourseContent } from './nearby-course-content';
 import { RecommendedCourseContent } from './recommended-course-content/recommended-course-content';
 
-const COLLAPSED_SNAP_POINT = '78px';
 const DEFAULT_SNAP_POINT = 0.59;
 const EXPANDED_SNAP_POINT = 0.78;
-const COURSE_SNAP_POINTS: (number | string)[] = [
-  COLLAPSED_SNAP_POINT,
-  DEFAULT_SNAP_POINT,
-  EXPANDED_SNAP_POINT,
-];
 
 export type CourseBottomSheetPosition = 'collapsed' | 'default' | 'expanded';
 
 interface CourseBottomSheetProps {
   open: boolean;
+  collapsedHeight: number;
   contentRef?: Ref<HTMLDivElement>;
   position: CourseBottomSheetPosition;
   tab: CourseTabValue;
@@ -60,6 +55,7 @@ interface CourseBottomSheetProps {
 
 export const CourseBottomSheet = ({
   open,
+  collapsedHeight,
   contentRef,
   position,
   tab,
@@ -92,8 +88,13 @@ export const CourseBottomSheet = ({
   onNearbyLoadMore,
   onSuggestedMoreClick,
 }: CourseBottomSheetProps) => {
+  const collapsedSnapPoint = `${collapsedHeight}px`;
+  const snapPoints = useMemo(
+    () => [collapsedSnapPoint, DEFAULT_SNAP_POINT, EXPANDED_SNAP_POINT],
+    [collapsedSnapPoint],
+  );
   const handleSnapPointChange = (snapPoint: number | string | null) => {
-    if (snapPoint === COLLAPSED_SNAP_POINT) {
+    if (snapPoint === collapsedSnapPoint) {
       onPositionChange('collapsed');
       return;
     }
@@ -107,7 +108,7 @@ export const CourseBottomSheet = ({
   };
 
   const activeSnapPoint = {
-    collapsed: COLLAPSED_SNAP_POINT,
+    collapsed: collapsedSnapPoint,
     default: DEFAULT_SNAP_POINT,
     expanded: EXPANDED_SNAP_POINT,
   }[position];
@@ -122,7 +123,7 @@ export const CourseBottomSheet = ({
       dismissible={false}
       modal={false}
       repositionInputs={false}
-      snapPoints={COURSE_SNAP_POINTS}
+      snapPoints={snapPoints}
       onClose={onClose}
       onSnapPointChange={handleSnapPointChange}
     >

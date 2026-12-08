@@ -155,7 +155,7 @@ export const PartnerNowTab = ({
 
   return (
     <>
-      <section className="flex flex-col pb-33">
+      <section className="flex flex-col pb-[calc(var(--bottom-navigation-height)+74px)]">
         <div
           className={cn(
             '-mx-4 h-[122px]',

@@ -64,7 +64,7 @@ const PreferenceBuddyPostList = ({
   const isEmpty = posts.length === 0;
 
   return (
-    <div className="mt-6 flex flex-col gap-5 pb-33">
+    <div className="mt-6 flex flex-col gap-5 pb-[calc(var(--bottom-navigation-height)+74px)]">
       {isEmpty ? (
         <EmptyState
           title="아직 취향에 맞는 게시물이 없어요"
