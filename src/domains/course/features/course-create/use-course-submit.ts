@@ -148,12 +148,9 @@ export const useCourseSubmit = (
           courseId,
           body: payload,
         });
-        controller.signal.throwIfAborted();
-
-        await queryClient.invalidateQueries({
+        const detailInvalidation = queryClient.invalidateQueries({
           queryKey: COURSE_QUERY_KEY.DETAIL(updatedCourseId),
         });
-        controller.signal.throwIfAborted();
         void queryClient.invalidateQueries({
           queryKey: COURSE_QUERY_KEY.BOOKMARKS_ALL(),
           refetchType: 'none',
@@ -176,6 +173,8 @@ export const useCourseSubmit = (
             refetchType: 'none',
           });
         });
+        await detailInvalidation;
+        controller.signal.throwIfAborted();
         showToast('코스가 수정되었어요', {
           bottomOffsetClassName: 'bottom-26.5',
         });
@@ -187,7 +186,6 @@ export const useCourseSubmit = (
       isCreating = true;
       const createdCourseId = await createCourseMutation.mutateAsync(payload);
       isCreating = false;
-      controller.signal.throwIfAborted();
 
       void Promise.all([
         queryClient.invalidateQueries({
@@ -203,6 +201,7 @@ export const useCourseSubmit = (
           refetchType: 'none',
         }),
       ]);
+      controller.signal.throwIfAborted();
       router.replace(ROUTES.COURSE.DETAIL(createdCourseId));
     } catch (error) {
       if (controller.signal.aborted) {

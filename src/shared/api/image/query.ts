@@ -124,6 +124,20 @@ const uploadImageToStorage = async (
   }
 };
 
+const waitForRequest = <T>(request: Promise<T>, signal: AbortSignal) =>
+  new Promise<T>((resolve, reject) => {
+    const abort = () => {
+      signal.removeEventListener('abort', abort);
+      reject(signal.reason);
+    };
+
+    signal.addEventListener('abort', abort, { once: true });
+    request.then(resolve, reject).finally(() => {
+      signal.removeEventListener('abort', abort);
+    });
+    if (signal.aborted) abort();
+  });
+
 export const uploadImage = async ({
   file,
   imageDomain,
@@ -146,8 +160,11 @@ export const uploadImage = async ({
 
   try {
     controller.signal.throwIfAborted();
-    const presigned = await createPresignedUrl(
-      { imageDomain, contentType, fileSize: file.size },
+    const presigned = await waitForRequest(
+      createPresignedUrl(
+        { imageDomain, contentType, fileSize: file.size },
+        controller.signal,
+      ),
       controller.signal,
     );
     controller.signal.throwIfAborted();
