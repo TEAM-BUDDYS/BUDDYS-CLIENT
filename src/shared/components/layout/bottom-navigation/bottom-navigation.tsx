@@ -1,9 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import type { ReactElement, SVGProps } from 'react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { cn } from '@/lib/cn';
 import {
@@ -15,6 +15,8 @@ import {
 } from '@/shared/components/icons';
 import { ComingSoonModal } from '@/shared/components/ui/modal/coming-soon-modal/coming-soon-modal';
 import { ROUTES } from '@/shared/config';
+
+import { returnToTabRoot, returnToVisitedTab } from './return-to-visited-tab';
 
 interface BottomNavigationProps {
   className?: string;
@@ -62,10 +64,42 @@ const BOTTOM_NAVIGATION_ITEMS: BottomNavigationItem[] = [
 
 export const BottomNavigation = ({ className }: BottomNavigationProps) => {
   const pathname = usePathname();
+  const router = useRouter();
   const [isComingSoonOpen, setIsComingSoonOpen] = useState(false);
+  const latestTabHrefRef = useRef<string | null>(null);
 
   const handleComingSoonOpen = () => setIsComingSoonOpen(true);
   const handleComingSoonClose = () => setIsComingSoonOpen(false);
+
+  const handleTabNavigate = (href: string) => {
+    latestTabHrefRef.current = href;
+
+    if (returnToVisitedTab(href)) {
+      return;
+    }
+
+    const isCurrentHome = window.location.pathname === ROUTES.HOME;
+
+    if (isCurrentHome && href !== ROUTES.HOME) {
+      router.push(href);
+      return;
+    }
+
+    const tabRootReturn = returnToTabRoot();
+
+    if (tabRootReturn) {
+      tabRootReturn
+        .then(() => {
+          if (latestTabHrefRef.current === href) {
+            router.replace(href);
+          }
+        })
+        .catch(() => undefined);
+      return;
+    }
+
+    router.replace(href);
+  };
 
   return (
     <>
@@ -94,6 +128,10 @@ export const BottomNavigation = ({ className }: BottomNavigationProps) => {
                     href={href}
                     aria-current={isActive ? 'page' : undefined}
                     className={itemClassName}
+                    onNavigate={(event) => {
+                      event.preventDefault();
+                      handleTabNavigate(href);
+                    }}
                   >
                     <Icon className="size-6" />
                     <span className="text-caption-m-10">{label}</span>
