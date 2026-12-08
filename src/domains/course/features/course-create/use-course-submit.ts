@@ -57,6 +57,7 @@ export const useCourseSubmit = (
     CourseCreateInitialValue,
     'courseId' | 'companions' | 'detail'
   >,
+  onCreateSuccess?: () => void,
 ) => {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -173,6 +174,7 @@ export const useCourseSubmit = (
 
       const payload = convertCourseCreateValueToRequest(value, dayImageUrls);
       const createdCourseId = await createCourseMutation.mutateAsync(payload);
+      onCreateSuccess?.();
 
       void Promise.all([
         queryClient.invalidateQueries({

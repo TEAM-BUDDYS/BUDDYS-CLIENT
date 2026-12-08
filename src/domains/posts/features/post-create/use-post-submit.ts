@@ -47,7 +47,10 @@ const getPostSubmitErrorMessage = (error: unknown, isEditMode: boolean) => {
   return error instanceof Error ? error.message : defaultMessage;
 };
 
-export const usePostSubmit = (initialPost?: PostDetail) => {
+export const usePostSubmit = (
+  initialPost?: PostDetail,
+  onCreated?: () => void,
+) => {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { showToast } = useToast();
@@ -149,6 +152,7 @@ export const usePostSubmit = (initialPost?: PostDetail) => {
         imageUrls.length > 0 ? { ...payload, imageUrls } : payload;
       const createdPostId =
         await createPostMutation.mutateAsync(createPostPayload);
+      onCreated?.();
 
       void Promise.all([
         queryClient.invalidateQueries({

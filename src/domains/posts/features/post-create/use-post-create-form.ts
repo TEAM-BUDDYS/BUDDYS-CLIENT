@@ -19,6 +19,7 @@ import type {
   PostCreateImage,
   PostCreateStep,
 } from './model';
+import type { PostDraftFields } from './post-create-draft';
 
 const INITIAL_DETAIL_FORM: PostCreateDetailFormState = {
   title: '',
@@ -81,7 +82,12 @@ const isRequiredDetailComplete = (
   );
 };
 
-export const usePostCreateForm = (initialPost?: PostDetail) => {
+export const usePostCreateForm = (
+  initialPost?: PostDetail,
+  draftFields?: PostDraftFields,
+  draftImages?: PostCreateImage[],
+  saveDraftFiles?: (files: File[]) => void,
+) => {
   const initialCity: City | null = initialPost?.city
     ? {
         id: initialPost.city.cityId,
@@ -90,24 +96,31 @@ export const usePostCreateForm = (initialPost?: PostDetail) => {
       }
     : null;
   const [countryKeyword, setCountryKeyword] = useState(
-    initialPost?.country.name ?? '',
+    draftFields?.countryKeyword ?? initialPost?.country.name ?? '',
   );
   const [selectedCountry, setSelectedCountry] = useState<LocationOption | null>(
-    initialPost
-      ? {
-          id: initialPost.country.countryId,
-          name: initialPost.country.name,
-        }
-      : null,
+    draftFields?.selectedCountry ??
+      (initialPost
+        ? {
+            id: initialPost.country.countryId,
+            name: initialPost.country.name,
+          }
+        : null),
   );
-  const [city, setCity] = useState(() => getCityDisplayName(initialCity));
-  const [selectedCity, setSelectedCity] = useState<City | null>(initialCity);
-  const [dateRange, setDateRange] = useState<DateRangeTypes>({
-    startDate: initialPost ? parseDate(initialPost.startDate) : null,
-    endDate: initialPost ? parseDate(initialPost.endDate) : null,
-  });
-  const [detail, setDetail] = useState<PostCreateDetailFormState>(() =>
-    getInitialDetailForm(initialPost),
+  const [city, setCity] = useState(
+    () => draftFields?.city ?? getCityDisplayName(initialCity),
+  );
+  const [selectedCity, setSelectedCity] = useState<City | null>(
+    draftFields?.selectedCity ?? initialCity,
+  );
+  const [dateRange, setDateRange] = useState<DateRangeTypes>(
+    draftFields?.dateRange ?? {
+      startDate: initialPost ? parseDate(initialPost.startDate) : null,
+      endDate: initialPost ? parseDate(initialPost.endDate) : null,
+    },
+  );
+  const [detail, setDetail] = useState<PostCreateDetailFormState>(
+    () => draftFields?.detail ?? getInitialDetailForm(initialPost),
   );
   const [images, setImages] = useState<PostCreateImage[]>(() =>
     initialPost
@@ -116,7 +129,7 @@ export const usePostCreateForm = (initialPost?: PostDetail) => {
           imageUrl,
           previewUrl: imageUrl,
         }))
-      : [],
+      : (draftImages ?? []),
   );
   const previewUrlsRef = useRef(new Set<string>());
 
@@ -173,7 +186,15 @@ export const usePostCreateForm = (initialPost?: PostDetail) => {
 
   const addImages = (files: File[]) => {
     const remainingImageCount = Math.max(0, MAX_IMAGE_COUNT - images.length);
-    const nextImages = files.slice(0, remainingImageCount).map((file) => {
+    const selectedFiles = files.slice(0, remainingImageCount);
+    if (!selectedFiles.length) return;
+
+    saveDraftFiles?.([
+      ...images.flatMap((image) => (image.type === 'new' ? [image.file] : [])),
+      ...selectedFiles,
+    ]);
+
+    const nextImages = selectedFiles.map((file) => {
       const previewUrl = URL.createObjectURL(file);
 
       previewUrlsRef.current.add(previewUrl);
@@ -181,9 +202,7 @@ export const usePostCreateForm = (initialPost?: PostDetail) => {
       return { type: 'new' as const, file, previewUrl };
     });
 
-    if (nextImages.length > 0) {
-      setImages((prevImages) => [...prevImages, ...nextImages]);
-    }
+    setImages((prevImages) => [...prevImages, ...nextImages]);
   };
 
   const removeImage = (previewUrl: string) => {
@@ -196,9 +215,17 @@ export const usePostCreateForm = (initialPost?: PostDetail) => {
       previewUrlsRef.current.delete(previewUrl);
     }
 
-    setImages((prevImages) =>
-      prevImages.filter((image) => image.previewUrl !== previewUrl),
+    const nextImages = images.filter(
+      (image) => image.previewUrl !== previewUrl,
     );
+    if (removedImage) {
+      saveDraftFiles?.(
+        nextImages.flatMap((image) =>
+          image.type === 'new' ? [image.file] : [],
+        ),
+      );
+    }
+    setImages(nextImages);
   };
 
   const getCompleteFormValues = () => {

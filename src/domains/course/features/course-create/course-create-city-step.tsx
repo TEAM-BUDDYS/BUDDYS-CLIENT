@@ -1,7 +1,5 @@
 'use client';
 
-import { useState } from 'react';
-
 import { type Country, getCityDisplayName } from '@/shared/api';
 import { OptionItem, OptionList, Searchbar } from '@/shared/components/ui';
 
@@ -13,31 +11,30 @@ const CITY_RESULT_LIST_ID = 'course-city-result-list';
 
 interface CourseCreateCityStepProps {
   countries: Country[];
+  keyword: string;
   selectedCities: CourseCreateCityOption[];
+  onKeywordChange: (value: string) => void;
   onCitySelect: (city: CourseCreateCityOption) => void;
   onCityRemove: (cityId: number) => void;
 }
 
 export const CourseCreateCityStep = ({
   countries,
+  keyword,
   selectedCities,
+  onKeywordChange,
   onCitySelect,
   onCityRemove,
 }: CourseCreateCityStepProps) => {
-  const [keyword, setKeyword] = useState('');
   const citySearch = useCourseCitySearch({ countries, keyword });
   const isResultOpen = citySearch.cities.length > 0;
   const hasUnassignedCities = selectedCities.some(
     ({ countryId }) => countryId === null,
   );
 
-  const handleKeywordChange = (value: string) => {
-    setKeyword(value);
-  };
-
   const handleCitySelect = (city: CourseCreateCityOption) => {
     onCitySelect(city);
-    setKeyword('');
+    onKeywordChange('');
   };
 
   const handleCityRemove = (cityId: number) => {
@@ -58,7 +55,7 @@ export const CourseCreateCityStep = ({
           role="combobox"
           size="medium"
           value={keyword}
-          onChange={handleKeywordChange}
+          onChange={onKeywordChange}
         />
 
         {isResultOpen && (

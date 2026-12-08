@@ -9,6 +9,7 @@ import { cn } from '@/lib/cn';
 import { USER_QUERY_OPTIONS } from '@/shared/api';
 import { Header } from '@/shared/components/layout';
 import {
+  AsyncLoadingState,
   Button,
   type DateRangeTypes,
   ProgressBar,
@@ -65,10 +66,20 @@ export const CourseCreateFlow = ({
           profileImageUrl: companionProfile.imageUrl ?? null,
         }
       : undefined;
-  const courseCreateForm = useCourseCreateForm(initialCourse, initialCompanion);
-  const { clearSubmitError, isSubmitting, submitCourse, submitErrorMessage } =
-    useCourseSubmit(userId, initialCourse);
   const isEditMode = initialCourse !== undefined;
+  const courseCreateForm = useCourseCreateForm(
+    initialCourse,
+    initialCompanion,
+    !isEditMode && userId !== null
+      ? { userId, screen: currentScreen, onRestoreScreen: setCurrentScreen }
+      : undefined,
+  );
+  const { clearSubmitError, isSubmitting, submitCourse, submitErrorMessage } =
+    useCourseSubmit(userId, initialCourse, courseCreateForm.finishDraft);
+
+  if (courseCreateForm.isDraftLoading) {
+    return <AsyncLoadingState title="임시저장한 코스를 확인하고 있어요" />;
+  }
 
   if (flightDayNumber !== null) {
     return (
@@ -103,6 +114,7 @@ export const CourseCreateFlow = ({
     }
 
     if (currentScreen === 'city') {
+      if (isEditMode) courseCreateForm.handleCityKeywordChange('');
       setCurrentScreen('country');
       return;
     }
@@ -149,6 +161,7 @@ export const CourseCreateFlow = ({
     }
 
     if (currentScreen === 'city') {
+      if (isEditMode) courseCreateForm.handleCityKeywordChange('');
       setCurrentScreen('date');
       return;
     }
@@ -244,6 +257,8 @@ export const CourseCreateFlow = ({
             <CourseCreateCityStep
               countries={courseCreateForm.selectedCountries}
               selectedCities={courseCreateForm.selectedCities}
+              keyword={courseCreateForm.cityKeyword}
+              onKeywordChange={courseCreateForm.handleCityKeywordChange}
               onCitySelect={courseCreateForm.handleCitySelect}
               onCityRemove={courseCreateForm.handleCityRemove}
             />
