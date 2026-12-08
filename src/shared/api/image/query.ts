@@ -16,6 +16,7 @@ const SUPPORTED_IMAGE_TYPES = [
 ] as const;
 
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
+const COURSE_IMAGE_UPLOAD_TIMEOUT_MS = 120_000;
 
 const DEFAULT_IMAGE_UPLOAD_ERROR_MESSAGE = '이미지 업로드에 실패하였습니다.';
 
@@ -60,11 +61,15 @@ export const validateImageFile = (file: File) => {
   return file.type;
 };
 
-const createPresignedUrl = async (body: CreatePresignedUrlRequest) => {
+const createPresignedUrl = async (
+  body: CreatePresignedUrlRequest,
+  signal: AbortSignal,
+) => {
   try {
     const response = await apiClient
       .post(END_POINT.IMAGE.PRESIGNED_URL, {
         json: body,
+        signal,
       })
       .json<CreatePresignedUrlResponse>();
 
@@ -94,6 +99,7 @@ const uploadImageToStorage = async (
   uploadUrl: string,
   fields: Record<string, string>,
   file: File,
+  signal: AbortSignal,
 ) => {
   let response: Response;
   const formData = new FormData();
@@ -107,6 +113,7 @@ const uploadImageToStorage = async (
     response = await fetch(uploadUrl, {
       method: 'POST',
       body: formData,
+      signal,
     });
   } catch {
     throw new Error('네트워크 연결을 확인한 뒤 다시 시도해 주세요.');
@@ -117,21 +124,68 @@ const uploadImageToStorage = async (
   }
 };
 
-const uploadImage = async ({
-  file,
-  imageDomain,
-}: UploadImageVariables): Promise<string> => {
-  const contentType = validateImageFile(file);
+const waitForRequest = <T>(request: Promise<T>, signal: AbortSignal) =>
+  new Promise<T>((resolve, reject) => {
+    const abort = () => {
+      signal.removeEventListener('abort', abort);
+      reject(signal.reason);
+    };
 
-  const { fields, imageUrl, uploadUrl } = await createPresignedUrl({
-    imageDomain,
-    contentType,
-    fileSize: file.size,
+    signal.addEventListener('abort', abort, { once: true });
+    request.then(resolve, reject).finally(() => {
+      signal.removeEventListener('abort', abort);
+    });
+    if (signal.aborted) abort();
   });
 
-  await uploadImageToStorage(uploadUrl, fields, file);
+export const uploadImage = async ({
+  file,
+  imageDomain,
+  signal,
+}: UploadImageVariables): Promise<string> => {
+  const contentType = validateImageFile(file);
+  const controller = new AbortController();
+  const abort = () => controller.abort(signal?.reason);
+  signal?.addEventListener('abort', abort, { once: true });
+  if (signal?.aborted) abort();
 
-  return imageUrl;
+  const timeout =
+    imageDomain === 'COURSE'
+      ? setTimeout(() => {
+          controller.abort(
+            new Error('사진 업로드 시간이 초과되었어요. 다시 시도해 주세요.'),
+          );
+        }, COURSE_IMAGE_UPLOAD_TIMEOUT_MS)
+      : undefined;
+
+  try {
+    controller.signal.throwIfAborted();
+    const presigned = await waitForRequest(
+      createPresignedUrl(
+        { imageDomain, contentType, fileSize: file.size },
+        controller.signal,
+      ),
+      controller.signal,
+    );
+    controller.signal.throwIfAborted();
+
+    await uploadImageToStorage(
+      presigned.uploadUrl,
+      presigned.fields,
+      file,
+      controller.signal,
+    );
+    controller.signal.throwIfAborted();
+    return presigned.imageUrl;
+  } catch (error) {
+    if (controller.signal.aborted) {
+      throw controller.signal.reason;
+    }
+    throw error;
+  } finally {
+    if (timeout !== undefined) clearTimeout(timeout);
+    signal?.removeEventListener('abort', abort);
+  }
 };
 
 export const IMAGE_MUTATION_OPTIONS = {
