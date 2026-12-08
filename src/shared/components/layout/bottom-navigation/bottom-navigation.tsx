@@ -63,6 +63,7 @@ const BOTTOM_NAVIGATION_ITEMS: BottomNavigationItem[] = [
 export const BottomNavigation = ({ className }: BottomNavigationProps) => {
   const pathname = usePathname();
   const [isComingSoonOpen, setIsComingSoonOpen] = useState(false);
+  const isHome = pathname === ROUTES.HOME;
 
   const handleComingSoonOpen = () => setIsComingSoonOpen(true);
   const handleComingSoonClose = () => setIsComingSoonOpen(false);
@@ -91,6 +92,7 @@ export const BottomNavigation = ({ className }: BottomNavigationProps) => {
                 {href ? (
                   <Link
                     href={href}
+                    replace={!isHome}
                     aria-current={isActive ? 'page' : undefined}
                     className={itemClassName}
                   >
