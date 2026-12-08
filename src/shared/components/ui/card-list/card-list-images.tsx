@@ -5,7 +5,7 @@ import { useRef } from 'react';
 
 import { CommonImage } from '@/shared/components/ui/common-image/common-image';
 
-import { CardListImage } from './card-list-image';
+import { CardListThumbnail } from './card-list-thumbnail';
 
 const IMAGE_DRAG_THRESHOLD = 8;
 
@@ -66,7 +66,7 @@ export const CardListImages = ({
     >
       {images.map((src, index) => {
         const image = showImageSkeleton ? (
-          <CardListImage
+          <CardListThumbnail
             key={src}
             src={src}
             alt={`${title} 이미지 ${index + 1}`}

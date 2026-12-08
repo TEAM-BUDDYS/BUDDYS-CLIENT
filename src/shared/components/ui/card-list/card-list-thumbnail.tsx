@@ -6,12 +6,12 @@ import { cn } from '@/lib/cn';
 import { CommonImage } from '@/shared/components/ui/common-image/common-image';
 import { Skeleton } from '@/shared/components/ui/skeleton/skeleton';
 
-interface CardListImageProps {
+interface CardListThumbnailProps {
   src: string;
   alt: string;
 }
 
-export const CardListImage = ({ src, alt }: CardListImageProps) => {
+export const CardListThumbnail = ({ src, alt }: CardListThumbnailProps) => {
   const [status, setStatus] = useState<'loading' | 'loaded' | 'error'>(
     'loading',
   );
