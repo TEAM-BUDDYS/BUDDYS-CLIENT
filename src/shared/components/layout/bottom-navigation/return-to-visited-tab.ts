@@ -3,6 +3,7 @@ import { ROUTES } from '@/shared/config';
 interface NavigationEntry {
   index: number;
   key: string;
+  sameDocument: boolean;
   url: string | null;
 }
 
@@ -69,7 +70,7 @@ export const returnToTabRoot = () => {
   const history = getEntriesFromHome();
   const tabRootEntry = history?.entries[1];
 
-  if (!history || !tabRootEntry) {
+  if (!history || !tabRootEntry || !tabRootEntry.sameDocument) {
     return null;
   }
 
