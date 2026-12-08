@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import type { ReactElement, SVGProps } from 'react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { cn } from '@/lib/cn';
 import {
@@ -16,7 +16,7 @@ import {
 import { ComingSoonModal } from '@/shared/components/ui/modal/coming-soon-modal/coming-soon-modal';
 import { ROUTES } from '@/shared/config';
 
-import { returnToVisitedTab } from './return-to-visited-tab';
+import { returnToTabRoot, returnToVisitedTab } from './return-to-visited-tab';
 
 interface BottomNavigationProps {
   className?: string;
@@ -66,11 +66,14 @@ export const BottomNavigation = ({ className }: BottomNavigationProps) => {
   const pathname = usePathname();
   const router = useRouter();
   const [isComingSoonOpen, setIsComingSoonOpen] = useState(false);
+  const latestTabHrefRef = useRef<string | null>(null);
 
   const handleComingSoonOpen = () => setIsComingSoonOpen(true);
   const handleComingSoonClose = () => setIsComingSoonOpen(false);
 
   const handleTabNavigate = (href: string) => {
+    latestTabHrefRef.current = href;
+
     if (returnToVisitedTab(href)) {
       return;
     }
@@ -79,6 +82,19 @@ export const BottomNavigation = ({ className }: BottomNavigationProps) => {
 
     if (isCurrentHome && href !== ROUTES.HOME) {
       router.push(href);
+      return;
+    }
+
+    const tabRootReturn = returnToTabRoot();
+
+    if (tabRootReturn) {
+      tabRootReturn
+        .then(() => {
+          if (latestTabHrefRef.current === href) {
+            router.replace(href);
+          }
+        })
+        .catch(() => undefined);
       return;
     }
 

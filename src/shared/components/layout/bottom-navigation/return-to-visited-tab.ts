@@ -20,12 +20,12 @@ interface NavigationApi {
 const hasPathname = (entry: NavigationEntry, pathname: string) =>
   entry.url !== null && new URL(entry.url).pathname === pathname;
 
-export const returnToVisitedTab = (href: string) => {
+const getEntriesFromHome = () => {
   const { navigation } = window as Window & { navigation?: NavigationApi };
   const currentEntry = navigation?.currentEntry;
 
   if (!navigation || !currentEntry) {
-    return false;
+    return null;
   }
 
   const previousEntries = navigation
@@ -36,20 +36,42 @@ export const returnToVisitedTab = (href: string) => {
   );
 
   if (homeIndex === -1) {
-    return false;
+    return null;
   }
 
-  const visitedEntry = previousEntries
-    .slice(homeIndex)
-    .find((entry) => hasPathname(entry, href));
+  return { navigation, entries: previousEntries.slice(homeIndex) };
+};
 
-  if (!visitedEntry) {
-    return false;
-  }
-
-  const { committed, finished } = navigation.traverseTo(visitedEntry.key);
+const traverseToEntry = (navigation: NavigationApi, key: string) => {
+  const { committed, finished = Promise.resolve() } =
+    navigation.traverseTo(key);
   committed?.catch(() => undefined);
-  finished?.catch(() => undefined);
+
+  return finished;
+};
+
+export const returnToVisitedTab = (href: string) => {
+  const history = getEntriesFromHome();
+  const visitedEntry = history?.entries.find((entry) =>
+    hasPathname(entry, href),
+  );
+
+  if (!history || !visitedEntry) {
+    return false;
+  }
+
+  traverseToEntry(history.navigation, visitedEntry.key).catch(() => undefined);
 
   return true;
+};
+
+export const returnToTabRoot = () => {
+  const history = getEntriesFromHome();
+  const tabRootEntry = history?.entries[1];
+
+  if (!history || !tabRootEntry) {
+    return null;
+  }
+
+  return traverseToEntry(history.navigation, tabRootEntry.key);
 };
