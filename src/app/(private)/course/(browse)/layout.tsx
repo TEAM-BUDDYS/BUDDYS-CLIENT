@@ -1,9 +1,10 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
 
 import { CourseBrowseProvider } from '@/domains/course/features/course-browse/course-browse-provider';
+import { cn } from '@/lib/cn';
 import { PlusIcon } from '@/shared/components/icons';
 import { BottomNavigation } from '@/shared/components/layout';
 import { IconButton } from '@/shared/components/ui';
@@ -18,12 +19,20 @@ export default function CourseBrowseLayout({
   children,
 }: CourseBrowseLayoutProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const isKeyboardOpen = useVirtualKeyboard();
 
   return (
     <CourseBrowseProvider>
       {children}
-      <div className="pointer-events-none fixed bottom-[calc(var(--bottom-navigation-height)+16px)] left-1/2 z-40 flex w-full max-w-107.5 -translate-x-1/2 justify-end px-4">
+      <div
+        className={cn(
+          'pointer-events-none fixed left-1/2 z-40 flex w-full max-w-107.5 -translate-x-1/2 justify-end px-4',
+          pathname === ROUTES.COURSE.ROOT
+            ? 'bottom-[calc(var(--bottom-navigation-height)+36px)]'
+            : 'bottom-[calc(var(--bottom-navigation-height)+16px)]',
+        )}
+      >
         <IconButton
           variant="primary"
           icon={<PlusIcon />}
