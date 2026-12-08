@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { CommonImage } from '@/shared/components/ui/common-image/common-image';
 
@@ -18,6 +18,56 @@ export const CardListImages = ({
   images,
   href,
 }: CardListImagesProps) => {
+  const imageListRef = useRef<HTMLDivElement>(null);
+  const [loadedImageSources, setLoadedImageSources] = useState<Set<string>>(
+    () => new Set(),
+  );
+
+  useEffect(() => {
+    const imageList = imageListRef.current;
+
+    if (!imageList) return;
+
+    // Only attach image sources near the horizontal viewport of a nearby row.
+    const imageObserver = new IntersectionObserver(
+      (entries) => {
+        const sources = entries
+          .filter((entry) => entry.isIntersecting)
+          .map((entry) => {
+            imageObserver.unobserve(entry.target);
+            return entry.target.getAttribute('data-image-src');
+          })
+          .filter((src): src is string => src !== null);
+
+        if (sources.length === 0) return;
+
+        setLoadedImageSources((previous) => {
+          const next = new Set([...previous, ...sources]);
+          return next.size === previous.size ? previous : next;
+        });
+      },
+      { root: imageList, rootMargin: '0px 108px' },
+    );
+    const listObserver = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+
+        Array.from(imageList.children).forEach((image) => {
+          imageObserver.observe(image);
+        });
+        listObserver.disconnect();
+      },
+      { rootMargin: '160px 0px' },
+    );
+
+    listObserver.observe(imageList);
+
+    return () => {
+      listObserver.disconnect();
+      imageObserver.disconnect();
+    };
+  }, [images]);
+
   const imageGestureRef = useRef<{
     x: number;
     y: number;
@@ -30,6 +80,7 @@ export const CardListImages = ({
 
   return (
     <div
+      ref={imageListRef}
       role="group"
       aria-label={`${title} 이미지 목록`}
       tabIndex={0}
@@ -62,21 +113,35 @@ export const CardListImages = ({
     >
       {images.map((src, index) => {
         const image = (
-          <CommonImage
+          <div
             key={src}
-            src={src}
-            alt={`${title} 이미지 ${index + 1}`}
-            width={100}
-            height={100}
-            radius="rounded-xl"
-            className="size-25"
-            draggable={false}
-          />
+            data-image-src={src}
+            className="size-25 shrink-0 overflow-hidden rounded-xl bg-gray-50"
+          >
+            {loadedImageSources.has(src) ? (
+              <CommonImage
+                src={src}
+                alt={`${title} 이미지 ${index + 1}`}
+                width={100}
+                height={100}
+                radius="rounded-xl"
+                className="size-25"
+                draggable={false}
+              />
+            ) : (
+              <span
+                role="img"
+                aria-label={`${title} 이미지 ${index + 1}`}
+                className="block size-full"
+              />
+            )}
+          </div>
         );
 
         return href ? (
           <Link
             key={src}
+            data-image-src={src}
             href={href}
             draggable={false}
             className="focus-visible:outline-mint-300 shrink-0 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2"
