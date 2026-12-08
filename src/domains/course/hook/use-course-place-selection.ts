@@ -48,20 +48,36 @@ export const useCoursePlaceSelection = ({
     [bookmarkedPlaces],
   );
 
-  const selectNearbyPlace = useCallback(
+  const findKnownPlace = useCallback(
     (placeId: string) => {
-      const place =
+      return (
         nearbyPlaces.find((item) => item.placeId === placeId) ??
         bookmarkedPlaces.find((item) => item.placeId === placeId) ??
-        (selectedPlace?.placeId === placeId ? selectedPlace : undefined);
+        (selectedPlace?.placeId === placeId ? selectedPlace : undefined)
+      );
+    },
+    [bookmarkedPlaces, nearbyPlaces, selectedPlace],
+  );
 
+  const selectKnownPlace = useCallback(
+    (placeId: string) => {
+      const place = findKnownPlace(placeId);
       return place ? selectPlace(place) : undefined;
     },
-    [bookmarkedPlaces, nearbyPlaces, selectedPlace, selectPlace],
+    [findKnownPlace, selectPlace],
   );
 
   const selectGooglePlace = useCallback(
     async (poi: GoogleMapPoi) => {
+      const knownPlace = findKnownPlace(poi.placeId);
+      if (
+        knownPlace?.name?.trim() &&
+        knownPlace.latitude != null &&
+        knownPlace.longitude != null
+      ) {
+        return selectPlace(knownPlace);
+      }
+
       const requestId = selectionRequestIdRef.current + 1;
       selectionRequestIdRef.current = requestId;
       let googlePlace;
@@ -87,7 +103,7 @@ export const useCoursePlaceSelection = ({
       setSelectedPlace(place);
       return place;
     },
-    [bookmarkedPlaces],
+    [bookmarkedPlaces, findKnownPlace, selectPlace],
   );
 
   const updateSelectedPlaceBookmark = useCallback(
@@ -118,7 +134,7 @@ export const useCoursePlaceSelection = ({
     selectedPlace: resolvedSelectedPlace,
     selectedPlaceId: resolvedSelectedPlace?.placeId,
     selectGooglePlace,
-    selectNearbyPlace,
+    selectKnownPlace,
     selectPlace,
     updateSelectedPlaceBookmark,
   };

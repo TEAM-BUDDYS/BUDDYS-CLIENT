@@ -6,6 +6,8 @@ const nextConfig: NextConfig = {
 
   images: {
     unoptimized: process.env.NODE_ENV === 'development',
+    // Leave rounding headroom for 430px photos at DPR 3 before the 1920px bucket.
+    deviceSizes: [640, 750, 828, 1080, 1200, 1320, 1920, 2048, 3840],
     remotePatterns: [
       // TODO: example 도메인 및 picsum 도메인 삭제
       {

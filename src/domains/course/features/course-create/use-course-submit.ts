@@ -3,12 +3,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { isHTTPError, isNetworkError, isTimeoutError } from 'ky';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { COURSE_MUTATION_OPTIONS } from '@/domains/course/api/course';
 import type { CourseErrorResponse } from '@/domains/course/api/type';
 import { COURSE_QUERY_KEY, USER_QUERY_KEY } from '@/shared/api';
-import { useImageUpload, validateImageFile } from '@/shared/api/image';
+import { uploadImage } from '@/shared/api/image';
 import { useToast } from '@/shared/components/ui';
 import { ROUTES } from '@/shared/config';
 
@@ -18,6 +18,7 @@ import {
   convertCourseUpdateValueToRequest,
 } from './course-create-payload';
 import type { CourseCreateInitialValue, CourseCreateValue } from './model';
+import { uploadCourseImages } from './upload-course-images';
 
 const getCourseSubmitErrorMessage = (error: unknown, isEditMode: boolean) => {
   const defaultMessage = `코스를 ${isEditMode ? '수정' : '등록'}하지 못했습니다.`;
@@ -61,10 +62,26 @@ export const useCourseSubmit = (
   const router = useRouter();
   const queryClient = useQueryClient();
   const { showToast } = useToast();
-  const { uploadImage } = useImageUpload();
-  const createCourseMutation = useMutation(COURSE_MUTATION_OPTIONS.CREATE());
-  const updateCourseMutation = useMutation(COURSE_MUTATION_OPTIONS.UPDATE());
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const createCourseMutation = useMutation({
+    ...COURSE_MUTATION_OPTIONS.CREATE(),
+    networkMode: 'always',
+    retry: false,
+  });
+  const updateCourseMutation = useMutation({
+    ...COURSE_MUTATION_OPTIONS.UPDATE(),
+    networkMode: 'always',
+    retry: false,
+  });
+  const [submissionProgress, setSubmissionProgress] = useState<{
+    phase: 'uploading' | 'saving';
+    completed: number;
+    total: number;
+  } | null>(null);
+  const isSubmitting = submissionProgress !== null;
+  const uploadedImagesRef = useRef(new WeakMap<File, string>());
+  const submitControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => () => submitControllerRef.current?.abort(), []);
   const [submitErrorMessage, setSubmitErrorMessage] = useState<string | null>(
     null,
   );
@@ -73,43 +90,8 @@ export const useCourseSubmit = (
     setSubmitErrorMessage(null);
   };
 
-  const uploadDayImages = async (value: CourseCreateValue) => {
-    value.days
-      .flatMap(({ images }) =>
-        images.flatMap((image) => (image.type === 'new' ? [image.file] : [])),
-      )
-      .forEach(validateImageFile);
-
-    const dayImageUrls: string[][] = [];
-
-    for (const day of value.days) {
-      const uploadResults = await Promise.allSettled(
-        day.images.map((image) =>
-          image.type === 'existing'
-            ? image.imageUrl
-            : uploadImage({ file: image.file, imageDomain: 'COURSE' }),
-        ),
-      );
-      const failedUploadResult = uploadResults.find(
-        (result): result is PromiseRejectedResult =>
-          result.status === 'rejected',
-      );
-
-      if (failedUploadResult) {
-        throw failedUploadResult.reason;
-      }
-
-      dayImageUrls.push(
-        uploadResults.flatMap((result) =>
-          result.status === 'fulfilled' ? [result.value] : [],
-        ),
-      );
-    }
-
-    return dayImageUrls;
-  };
-
   const submitCourse = async (value: CourseCreateValue) => {
+    if (submitControllerRef.current) return;
     const title = value.detail.title.trim();
     if (
       title.length > COURSE_CREATE_MAX_TITLE_LENGTH &&
@@ -121,11 +103,39 @@ export const useCourseSubmit = (
       return;
     }
 
-    setIsSubmitting(true);
+    const controller = new AbortController();
+    submitControllerRef.current = controller;
+    const photoCount = value.days.reduce(
+      (count, day) => count + day.images.length,
+      0,
+    );
+    let isCreating = false;
+
+    setSubmissionProgress({
+      phase: 'uploading',
+      completed: 0,
+      total: photoCount,
+    });
     clearSubmitError();
 
     try {
-      const dayImageUrls = await uploadDayImages(value);
+      const dayImageUrls = await uploadCourseImages({
+        value,
+        uploadImage,
+        uploadedImages: uploadedImagesRef.current,
+        signal: controller.signal,
+        onProgress: ({ completed, total }) => {
+          if (!controller.signal.aborted) {
+            setSubmissionProgress({ phase: 'uploading', completed, total });
+          }
+        },
+      });
+      controller.signal.throwIfAborted();
+      setSubmissionProgress({
+        phase: 'saving',
+        completed: photoCount,
+        total: photoCount,
+      });
 
       if (initialCourse) {
         const { courseId, companions } = initialCourse;
@@ -138,8 +148,7 @@ export const useCourseSubmit = (
           courseId,
           body: payload,
         });
-
-        await queryClient.invalidateQueries({
+        const detailInvalidation = queryClient.invalidateQueries({
           queryKey: COURSE_QUERY_KEY.DETAIL(updatedCourseId),
         });
         void queryClient.invalidateQueries({
@@ -164,6 +173,8 @@ export const useCourseSubmit = (
             refetchType: 'none',
           });
         });
+        await detailInvalidation;
+        controller.signal.throwIfAborted();
         showToast('코스가 수정되었어요', {
           bottomOffsetClassName: 'bottom-26.5',
         });
@@ -172,7 +183,9 @@ export const useCourseSubmit = (
       }
 
       const payload = convertCourseCreateValueToRequest(value, dayImageUrls);
+      isCreating = true;
       const createdCourseId = await createCourseMutation.mutateAsync(payload);
+      isCreating = false;
 
       void Promise.all([
         queryClient.invalidateQueries({
@@ -188,18 +201,31 @@ export const useCourseSubmit = (
           refetchType: 'none',
         }),
       ]);
+      controller.signal.throwIfAborted();
       router.replace(ROUTES.COURSE.DETAIL(createdCourseId));
     } catch (error) {
+      if (controller.signal.aborted) {
+        return;
+      }
+      const uncertainCreation =
+        isCreating &&
+        (isTimeoutError(error) ||
+          isNetworkError(error) ||
+          (isHTTPError(error) && error.response.status >= 500));
       setSubmitErrorMessage(
-        getCourseSubmitErrorMessage(error, Boolean(initialCourse)),
+        uncertainCreation
+          ? '저장 결과를 확인하지 못했어요. 내 코스에서 등록 여부를 확인한 후 다시 시도해 주세요.'
+          : getCourseSubmitErrorMessage(error, Boolean(initialCourse)),
       );
-      setIsSubmitting(false);
+      setSubmissionProgress(null);
+      submitControllerRef.current = null;
     }
   };
 
   return {
     clearSubmitError,
     isSubmitting,
+    submissionProgress,
     submitCourse,
     submitErrorMessage,
   };

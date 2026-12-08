@@ -8,4 +8,5 @@ export type CreatePresignedUrlResponse =
 export interface UploadImageVariables {
   file: File;
   imageDomain: CreatePresignedUrlRequest['imageDomain'];
+  signal?: AbortSignal;
 }
