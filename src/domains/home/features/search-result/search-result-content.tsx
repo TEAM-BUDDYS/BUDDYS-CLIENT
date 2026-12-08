@@ -68,7 +68,7 @@ export const SearchResultContent = () => {
           />
         }
       />
-      <main className="px-4 pt-4 pb-19">
+      <main className="px-4 pt-4 pb-[calc(var(--bottom-navigation-height)+18px)]">
         <div className="flex gap-2">
           {searchCategoryItems.map((categoryItem) => (
             <Filter
