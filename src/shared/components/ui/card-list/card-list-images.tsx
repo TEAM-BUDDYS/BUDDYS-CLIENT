@@ -5,18 +5,22 @@ import { useRef } from 'react';
 
 import { CommonImage } from '@/shared/components/ui/common-image/common-image';
 
+import { CardListImage } from './card-list-image';
+
 const IMAGE_DRAG_THRESHOLD = 8;
 
 interface CardListImagesProps {
   title: string;
   images: readonly string[];
   href?: string;
+  showImageSkeleton?: boolean;
 }
 
 export const CardListImages = ({
   title,
   images,
   href,
+  showImageSkeleton = false,
 }: CardListImagesProps) => {
   const imageGestureRef = useRef<{
     x: number;
@@ -61,7 +65,13 @@ export const CardListImages = ({
       className="focus-visible:outline-mint-300 flex w-full scrollbar-none items-center gap-2 overflow-x-auto overscroll-x-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid [&::-webkit-scrollbar]:hidden"
     >
       {images.map((src, index) => {
-        const image = (
+        const image = showImageSkeleton ? (
+          <CardListImage
+            key={src}
+            src={src}
+            alt={`${title} 이미지 ${index + 1}`}
+          />
+        ) : (
           <CommonImage
             key={src}
             src={src}
