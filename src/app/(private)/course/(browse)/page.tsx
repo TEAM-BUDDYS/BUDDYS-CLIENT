@@ -10,6 +10,7 @@ import { MapFloatingControls } from '@/domains/course/components/map-floating-co
 import { useCourseBrowse } from '@/domains/course/features/course-browse/course-browse-provider';
 import { useBookmarkedPlaceMarkers } from '@/domains/course/features/course-browse/use-bookmarked-place-markers';
 import { useBookmarkedPlaces } from '@/domains/course/features/course-browse/use-bookmarked-places';
+import { useCollapsedSheetHeight } from '@/domains/course/features/course-browse/use-collapsed-sheet-height';
 import { useNearbyPlaces } from '@/domains/course/features/course-browse/use-nearby-places';
 import { usePlaceBookmark } from '@/domains/course/features/course-browse/use-place-bookmark';
 import { useCoursePlaceSelection } from '@/domains/course/hook/use-course-place-selection';
@@ -43,9 +44,13 @@ const MAP_CATEGORY_ITEMS = [
 
 export default function CoursePage() {
   const router = useRouter();
+  const { height: collapsedSheetHeight, measurementRef } =
+    useCollapsedSheetHeight();
   const { showToast } = useToast();
   const bottomSheetRef = useRef<HTMLDivElement>(null);
   const [mapBounds, setMapBounds] = useState<CourseMapBounds | null>(null);
+  const [bookmarkLookupBounds, setBookmarkLookupBounds] =
+    useState<CourseMapBounds | null>(null);
   const mapCenterRef = useRef<CourseMapCenter | null>(null);
   const [nearbyQueryCenter, setNearbyQueryCenter] =
     useState<CourseMapCenter | null>(null);
@@ -54,8 +59,6 @@ export default function CoursePage() {
     useState<CourseMapCenter | null>(null);
   const [isLocating, setIsLocating] = useState(false);
   const locationRequestPendingRef = useRef(false);
-  const [bookmarkMarkerDataUpdatedAtAtClick, setBookmarkMarkerDataUpdatedAt] =
-    useState<number | null>(null);
   const {
     bottomSheetPosition,
     bottomSheetTab,
@@ -90,13 +93,16 @@ export default function CoursePage() {
     selectedCategory,
     nearbyCenter: nearbyQueryCenter ?? currentLocation,
   });
-  const bookmarkedMarkers = useBookmarkedPlaceMarkers({ bounds: mapBounds });
+  const bookmarkedMarkers = useBookmarkedPlaceMarkers({
+    bounds: isBookmarkMode ? mapBounds : bookmarkLookupBounds,
+    refreshOnResume: isBookmarkMode,
+  });
   const {
-    clearSelectedPlace,
+    clearSelectedPlace: clearPlaceSelection,
     selectedPlace,
     selectedPlaceId,
     selectGooglePlace,
-    selectNearbyPlace,
+    selectKnownPlace,
     selectPlace,
     updateSelectedPlaceBookmark,
   } = useCoursePlaceSelection({
@@ -137,6 +143,11 @@ export default function CoursePage() {
     });
   }, []);
 
+  const clearSelectedPlace = () => {
+    setBookmarkLookupBounds(null);
+    clearPlaceSelection();
+  };
+
   const handleMapCenterChange = useCallback((center: CourseMapCenter) => {
     mapCenterRef.current = center;
   }, []);
@@ -151,9 +162,9 @@ export default function CoursePage() {
     currentLocationStatus === 'idle' || currentLocationStatus === 'loading';
   const hasLocationError = currentLocationStatus === 'error';
   const isWaitingForBookmarkMarkers =
-    bookmarkMarkerDataUpdatedAtAtClick !== null &&
-    bookmarkedMarkers.isLoading &&
-    bookmarkedMarkers.dataUpdatedAt === bookmarkMarkerDataUpdatedAtAtClick;
+    !isBookmarkMode &&
+    bookmarkLookupBounds !== null &&
+    bookmarkedMarkers.isLoading;
 
   const handleCategoryChange = (category: CourseMapCategory) => {
     const center = mapCenterRef.current ?? currentLocation;
@@ -170,7 +181,6 @@ export default function CoursePage() {
     setIsBookmarkMode(false);
     setLocationCameraTarget(null);
     setBottomSheetTab('nearby');
-    setBookmarkMarkerDataUpdatedAt(null);
     setSelectedCategory((currentCategory) =>
       currentCategory === category ? undefined : category,
     );
@@ -247,7 +257,7 @@ export default function CoursePage() {
   };
 
   const handlePlaceSelect = (placeId: string) => {
-    const place = selectNearbyPlace(placeId);
+    const place = selectKnownPlace(placeId);
 
     if (place) openSelectedPlace(isBookmarkMode && place.bookmarked);
   };
@@ -264,9 +274,7 @@ export default function CoursePage() {
   };
 
   const handlePoiSelect = async (poi: GoogleMapPoi) => {
-    setBookmarkMarkerDataUpdatedAt(
-      bookmarkedMarkers.isLoading ? bookmarkedMarkers.dataUpdatedAt : null,
-    );
+    setBookmarkLookupBounds(mapBounds);
     setLocationCameraTarget(null);
     setBottomSheetPosition('default');
 
@@ -275,7 +283,6 @@ export default function CoursePage() {
 
       if (place) openSelectedPlace(isBookmarkMode && place.bookmarked);
     } catch {
-      setBookmarkMarkerDataUpdatedAt(null);
       showToast('장소 정보를 불러오지 못했어요', { variant: 'gray' });
     }
   };
@@ -317,7 +324,12 @@ export default function CoursePage() {
 
   return (
     <>
-      <main className="fixed inset-0 mx-auto w-full max-w-107.5 min-w-93.75 pb-14.5">
+      <div
+        ref={measurementRef}
+        aria-hidden="true"
+        className="pointer-events-none invisible fixed h-[calc(var(--bottom-navigation-height)+20px)] w-0"
+      />
+      <main className="fixed inset-0 mx-auto w-full max-w-107.5 min-w-93.75 pb-[var(--bottom-navigation-height)]">
         <Header
           className="absolute top-0 left-0 z-10 bg-transparent"
           hasBackButton
@@ -364,7 +376,6 @@ export default function CoursePage() {
         <CourseMap
           bottomSheetRef={bottomSheetRef}
           cameraRequestId={cameraRequestId}
-          key={currentLocation ? 'current-location' : 'fallback-location'}
           bottomOverlayRatio={
             bottomSheetPosition === 'expanded'
               ? 0.78
@@ -372,7 +383,9 @@ export default function CoursePage() {
                 ? 0.59
                 : undefined
           }
-          bottomOverlayHeight={bottomSheetPosition === 'collapsed' ? 78 : 0}
+          bottomOverlayHeight={
+            bottomSheetPosition === 'collapsed' ? collapsedSheetHeight : 0
+          }
           cameraTarget={locationCameraTarget}
           currentLocation={currentLocation}
           places={mapPlaces}
@@ -403,6 +416,7 @@ export default function CoursePage() {
         </div>
 
         <CourseBottomSheet
+          collapsedHeight={collapsedSheetHeight}
           contentRef={bottomSheetRef}
           open
           position={bottomSheetPosition}

@@ -31,7 +31,7 @@ export const CourseCreateSelectedCompanionList = ({
               height={68}
               radius="rounded-full"
               src={companion.profileImageUrl || defaultProfileImage}
-              unoptimized={Boolean(companion.profileImageUrl)}
+              sizes="68px"
               width={68}
               onError={(event) => {
                 event.currentTarget.srcset = '';

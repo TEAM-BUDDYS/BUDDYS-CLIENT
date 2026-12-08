@@ -12,6 +12,7 @@ import {
   AsyncLoadingState,
   Button,
   type DateRangeTypes,
+  EmptyState,
   ProgressBar,
 } from '@/shared/components/ui';
 
@@ -74,11 +75,41 @@ export const CourseCreateFlow = ({
       ? { userId, screen: currentScreen, onRestoreScreen: setCurrentScreen }
       : undefined,
   );
-  const { clearSubmitError, isSubmitting, submitCourse, submitErrorMessage } =
-    useCourseSubmit(userId, initialCourse, courseCreateForm.finishDraft);
+  const {
+    clearSubmitError,
+    isSubmitting,
+    submissionProgress,
+    submitCourse,
+    submitErrorMessage,
+  } = useCourseSubmit(userId, initialCourse, courseCreateForm.finishDraft);
 
   if (courseCreateForm.isDraftLoading) {
     return <AsyncLoadingState title="임시저장한 코스를 확인하고 있어요" />;
+  }
+
+  if (submissionProgress) {
+    const isSaving = submissionProgress.phase === 'saving';
+
+    return (
+      <main className="flex min-h-dvh flex-col items-center justify-center gap-5 bg-white px-4 py-10">
+        <div role="status" aria-live="polite" aria-atomic="true">
+          <EmptyState
+            title={
+              isSaving ? '코스를 저장하고 있어요' : '사진을 업로드하고 있어요'
+            }
+            description={
+              isSaving
+                ? '잠시만 기다려 주세요.'
+                : `${submissionProgress.completed} / ${submissionProgress.total}장 완료`
+            }
+          />
+        </div>
+        <span
+          aria-hidden="true"
+          className="border-t-mint-300 size-6 animate-spin rounded-full border-2 border-gray-100 motion-reduce:animate-none"
+        />
+      </main>
+    );
   }
 
   if (flightDayNumber !== null) {

@@ -70,9 +70,10 @@ export const BottomNavigation = ({ className }: BottomNavigationProps) => {
   return (
     <>
       <nav
+        data-bottom-navigation
         aria-label="하단 네비게이션"
         className={cn(
-          'h-14.5 w-full shrink-0 rounded-t-2xl border-t border-gray-50 bg-white',
+          'h-(--bottom-navigation-height) w-full shrink-0 rounded-t-2xl bg-white pb-[var(--bottom-navigation-safe-area)] shadow-[inset_0_1px_0_var(--color-gray-50)]',
           className,
         )}
       >

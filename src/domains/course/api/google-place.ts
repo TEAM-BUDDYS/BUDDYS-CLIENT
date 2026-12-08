@@ -30,6 +30,8 @@ const GOOGLE_PLACE_FIELDS = [
   'location',
 ];
 
+const pendingPlaceDetails = new Map<string, Promise<GooglePlaceData>>();
+
 const getGoogleMapsApi = () =>
   (
     window as typeof window & {
@@ -37,7 +39,7 @@ const getGoogleMapsApi = () =>
     }
   ).google?.maps;
 
-export const getGooglePlaceDetails = async (
+const fetchGooglePlaceDetails = async (
   placeId: string,
 ): Promise<GooglePlaceData> => {
   const googleMapsApi = getGoogleMapsApi();
@@ -61,4 +63,17 @@ export const getGooglePlaceDetails = async (
     googleMapsUrl: googlePlace.googleMapsURI,
     position: googlePlace.location?.toJSON(),
   };
+};
+
+export const getGooglePlaceDetails = (
+  placeId: string,
+): Promise<GooglePlaceData> => {
+  const pendingRequest = pendingPlaceDetails.get(placeId);
+  if (pendingRequest) return pendingRequest;
+
+  const request = fetchGooglePlaceDetails(placeId).finally(() => {
+    pendingPlaceDetails.delete(placeId);
+  });
+  pendingPlaceDetails.set(placeId, request);
+  return request;
 };
