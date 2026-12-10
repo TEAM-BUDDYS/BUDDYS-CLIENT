@@ -127,16 +127,16 @@ export const CourseBottomSheet = ({
       onClose={onClose}
       onSnapPointChange={handleSnapPointChange}
     >
-      <div className="flex min-h-0 flex-1 flex-col px-4">
+      <div className="flex min-h-0 flex-1 flex-col">
         {!isBookmarkMode ? (
-          <div className="shrink-0 pb-4">
+          <div className="shrink-0 px-4 pb-4">
             <CourseTab value={tab} onChange={onTabChange} />
           </div>
         ) : null}
 
         <div
           key={tab}
-          className="min-h-0 flex-1 scrollbar-none overflow-x-hidden overflow-y-auto overscroll-contain pb-100 [&::-webkit-scrollbar]:hidden"
+          className="min-h-0 flex-1 scrollbar-none overflow-x-hidden overflow-y-auto overscroll-contain px-4 pb-100 [&::-webkit-scrollbar]:hidden"
         >
           {isPlaceSelectionLoading ? (
             <div

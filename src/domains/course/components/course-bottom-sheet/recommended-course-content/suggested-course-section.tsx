@@ -2,8 +2,8 @@ import type { CourseSummary } from '@/domains/course/api/type';
 import { CourseSectionHeader } from '@/domains/course/components/course-section-header/course-section-header';
 import {
   AsyncErrorState,
-  AsyncLoadingState,
   CardList,
+  CardListSkeleton,
   ChipButton,
 } from '@/shared/components/ui';
 import { ROUTES } from '@/shared/config';
@@ -63,10 +63,16 @@ export const SuggestedCourseSection = ({
       </div>
 
       {isLoading ? (
-        <AsyncLoadingState
-          className="min-h-40"
-          title="추천 코스를 불러오고 있어요"
-        />
+        <div
+          role="status"
+          aria-label="추천 코스를 불러오는 중"
+          className="flex flex-col gap-3"
+        >
+          <CardListSkeleton />
+          <CardListSkeleton />
+          <CardListSkeleton />
+          <CardListSkeleton />
+        </div>
       ) : hasError ? (
         <AsyncErrorState
           className="min-h-40"
@@ -78,7 +84,7 @@ export const SuggestedCourseSection = ({
           추천 코스가 없어요
         </p>
       ) : (
-        <div className="flex flex-col gap-3">
+        <div className="animate-content-fade-in flex flex-col gap-3 motion-reduce:animate-none">
           {courses.map((course) => (
             <CardList
               key={course.courseId}
@@ -88,6 +94,7 @@ export const SuggestedCourseSection = ({
                 .join(' · ')}
               href={ROUTES.COURSE.DETAIL(course.courseId)}
               images={course.images}
+              showImageSkeleton
               isBookmarked={course.isBookmarked}
               isBookmarkPending={isBookmarkPending}
               onBookmarkClick={() =>
