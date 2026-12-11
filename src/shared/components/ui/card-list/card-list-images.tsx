@@ -4,6 +4,9 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 
 import { CommonImage } from '@/shared/components/ui/common-image/common-image';
+import { Skeleton } from '@/shared/components/ui/skeleton/skeleton';
+
+import { CardListThumbnail } from './card-list-thumbnail';
 
 const IMAGE_DRAG_THRESHOLD = 8;
 
@@ -11,12 +14,14 @@ interface CardListImagesProps {
   title: string;
   images: readonly string[];
   href?: string;
+  showImageSkeleton?: boolean;
 }
 
 export const CardListImages = ({
   title,
   images,
   href,
+  showImageSkeleton = false,
 }: CardListImagesProps) => {
   const imageListRef = useRef<HTMLDivElement>(null);
   const [loadedImageSources, setLoadedImageSources] = useState<Set<string>>(
@@ -119,21 +124,32 @@ export const CardListImages = ({
             className="size-25 shrink-0 overflow-hidden rounded-xl bg-gray-50"
           >
             {loadedImageSources.has(src) ? (
-              <CommonImage
-                src={src}
-                alt={`${title} 이미지 ${index + 1}`}
-                width={100}
-                height={100}
-                radius="rounded-xl"
-                className="size-25"
-                draggable={false}
-              />
+              showImageSkeleton ? (
+                <CardListThumbnail
+                  src={src}
+                  alt={`${title} 이미지 ${index + 1}`}
+                />
+              ) : (
+                <CommonImage
+                  src={src}
+                  alt={`${title} 이미지 ${index + 1}`}
+                  width={100}
+                  height={100}
+                  radius="rounded-xl"
+                  className="size-25"
+                  draggable={false}
+                />
+              )
             ) : (
-              <span
+              <div
                 role="img"
                 aria-label={`${title} 이미지 ${index + 1}`}
-                className="block size-full"
-              />
+                className="size-full"
+              >
+                {showImageSkeleton && (
+                  <Skeleton className="size-full rounded-xl" />
+                )}
+              </div>
             )}
           </div>
         );

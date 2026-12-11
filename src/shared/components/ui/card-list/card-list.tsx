@@ -13,6 +13,7 @@ interface CardListProps {
   images: readonly string[];
   isBookmarked: boolean;
   isBookmarkPending?: boolean;
+  showImageSkeleton?: boolean;
   onBookmarkClick: () => void;
   href?: string;
   className?: string;
@@ -24,6 +25,7 @@ export const CardList = ({
   images,
   isBookmarked,
   isBookmarkPending = false,
+  showImageSkeleton = false,
   onBookmarkClick,
   href,
   className,
@@ -67,7 +69,12 @@ export const CardList = ({
         />
       </div>
 
-      <CardListImages title={title} images={images} href={href} />
+      <CardListImages
+        title={title}
+        images={images}
+        href={href}
+        showImageSkeleton={showImageSkeleton}
+      />
     </article>
   );
 };

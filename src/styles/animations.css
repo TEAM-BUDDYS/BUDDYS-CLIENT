@@ -4,6 +4,20 @@
   }
 }
 
+@keyframes content-fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@utility animate-content-fade-in {
+  animation: content-fade-in 200ms ease-out;
+}
+
 @utility animate-skeleton-wave {
   position: relative;
   overflow: hidden;
