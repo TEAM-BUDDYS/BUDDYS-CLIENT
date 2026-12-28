@@ -1,6 +1,9 @@
+'use client';
+
 import { useSuspenseQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 
+import { useAnalyticsPageEvent } from '@/shared/analytics/use-analytics-page-event';
 import { RECOMMENDATION_QUERY_OPTIONS } from '@/shared/api';
 import type { RecommendedPost } from '@/shared/api/recommended-posts/type';
 import { defaultProfileImage } from '@/shared/assets/illustrations';
@@ -85,6 +88,7 @@ export const OnboardComplete = ({
   otherProfileImageUrl,
   similarityScore,
 }: OnboardCompleteProps) => {
+  useAnalyticsPageEvent(['onboarding_completed']);
   const recommendedProfileImage = otherProfileImageUrl ?? defaultProfileImage;
 
   return (

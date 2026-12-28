@@ -120,6 +120,8 @@ const getMyProfile = async (): Promise<MyProfile> => {
     exchangeDocumentVerified,
     orderedTags,
     bio,
+    exchangeStartDate,
+    exchangeEndDate,
   } = response.data;
 
   return {
@@ -130,6 +132,8 @@ const getMyProfile = async (): Promise<MyProfile> => {
     isExchangeDocumentVerified: exchangeDocumentVerified,
     tags: toProfileTags(orderedTags),
     bio: bio ?? null,
+    exchangeStartDate,
+    exchangeEndDate,
   };
 };
 

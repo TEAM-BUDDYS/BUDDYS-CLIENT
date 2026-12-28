@@ -397,7 +397,7 @@ export interface paths {
     put?: never;
     /**
      * 채팅방 생성
-     * @description 상대방과의 1:1 채팅방이 없으면 생성하고, 이미 있으면 기존 채팅방을 반환합니다.
+     * @description 상대방과의 1:1 채팅방이 없으면 생성하고, 이미 있으면 기존 채팅방을 반환합니다. 새로 생성한 경우에만 isNewRoom이 true로 응답됩니다.
      */
     post: operations['createChatRoom'];
     delete?: never;
@@ -2179,6 +2179,11 @@ export interface components {
        * @example false
        */
       canRecordCourse?: boolean;
+      /**
+       * @description 이번 요청으로 채팅방이 새로 생성되었는지 여부. 기존 채팅방을 반환하거나 상세 조회한 경우 false입니다.
+       * @example false
+       */
+      isNewRoom: boolean;
     };
     ReportChatPartnerRequest: {
       /**
@@ -2204,6 +2209,11 @@ export interface components {
       accessToken: string;
       /** @description 온보딩(성별/생년월일/태그 3개) 완료 여부 */
       onboardingCompleted?: boolean;
+      /**
+       * @description 이번 로그인으로 새로 가입했는지 여부. 기존 회원의 로그인과 JWT 재발급은 항상 false입니다.
+       * @example false
+       */
+      isNewUser: boolean;
     };
     OnboardingRequest: {
       /**
@@ -2681,6 +2691,16 @@ export interface components {
       exchangeDocumentVerified: boolean;
       /** @description 사용자가 지정한 순서대로 정렬된 전체 취향 태그 */
       orderedTags: components['schemas']['OrderedTagResponse'][];
+      /**
+       * @description 파견 시작 월(YYYY-MM). 입력하지 않은 경우 null입니다.
+       * @example 2027-03
+       */
+      exchangeStartDate?: string | null;
+      /**
+       * @description 파견 종료 월(YYYY-MM). 입력하지 않은 경우 null입니다.
+       * @example 2027-08
+       */
+      exchangeEndDate?: string | null;
     };
     BaseResponseListTagGroupListResponse: {
       success?: boolean;

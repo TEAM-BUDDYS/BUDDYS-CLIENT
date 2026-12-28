@@ -61,6 +61,7 @@ const requestLoginSession = async (
       userId: response.data.userId,
       accessToken: response.data.accessToken,
       onboardingCompleted: response.data.onboardingCompleted,
+      isNewUser: response.data.isNewUser === true,
     };
   } catch (error) {
     if (!isKyError(error)) {

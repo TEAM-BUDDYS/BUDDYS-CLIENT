@@ -29,6 +29,7 @@ BUDDYS-CLIENT의 구조와 개발 규칙을 정리합니다.
 ## Analytics
 
 - [Google Analytics](./analytics/google-analytics.md)
+- [Amplitude](./analytics/amplitude.md)
 
 ## Maintenance Rule
 
