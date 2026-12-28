@@ -11,6 +11,7 @@ import type {
   CourseListPage,
   GetBookmarkedCoursesResponse,
 } from '@/domains/course/api/type';
+import { trackAnalyticsEvent } from '@/shared/analytics/amplitude';
 import { COURSE_QUERY_KEY } from '@/shared/api';
 import { useToast } from '@/shared/components/ui';
 
@@ -21,6 +22,10 @@ export const useCourseBookmarkMutation = () => {
   return useMutation({
     ...COURSE_MUTATION_OPTIONS.UPDATE_BOOKMARK(),
     onSuccess: async ({ courseId, bookmarked }) => {
+      trackAnalyticsEvent('bookmark_toggled', {
+        course_id: String(courseId),
+        is_bookmarked: bookmarked,
+      });
       await queryClient.cancelQueries({
         queryKey: COURSE_QUERY_KEY.BOOKMARKS_ALL(),
       });

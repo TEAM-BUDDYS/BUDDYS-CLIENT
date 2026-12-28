@@ -4,6 +4,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isHTTPError } from 'ky';
 import { useEffect, useState } from 'react';
 
+import { useAuthSession } from '@/domains/auth/features/auth-session/auth-session-provider';
+import { identifyAnalyticsUser } from '@/shared/analytics/amplitude';
+import { getDispatchProperties } from '@/shared/analytics/dispatch-properties';
 import {
   useCitySearch,
   useCountrySearch,
@@ -75,6 +78,7 @@ const isDisplayableRecommendedUser = (
 
 export const OnboardFlow = ({ onCompleted, onStart }: OnboardFlowProps) => {
   const queryClient = useQueryClient();
+  const { captureSessionGuard } = useAuthSession();
   const { showToast } = useToast();
   const { uploadImage } = useImageUpload();
   const [currentStep, setCurrentStep] =
@@ -158,6 +162,7 @@ export const OnboardFlow = ({ onCompleted, onStart }: OnboardFlowProps) => {
       return;
     }
 
+    const isCurrentSession = captureSessionGuard();
     setIsSubmitting(true);
 
     try {
@@ -174,8 +179,18 @@ export const OnboardFlow = ({ onCompleted, onStart }: OnboardFlowProps) => {
           })
         : null;
 
-      await onboardingMutation.mutateAsync({ ...payload, profileImageUrl });
+      const response = await onboardingMutation.mutateAsync({
+        ...payload,
+        profileImageUrl,
+      });
+      if (!isCurrentSession(response.userId)) return;
 
+      identifyAnalyticsUser(
+        getDispatchProperties(
+          payload.exchangeStartDate,
+          payload.exchangeEndDate,
+        ),
+      );
       onCompleted();
       setCurrentStep('complete');
     } catch (error) {

@@ -9,6 +9,7 @@ import { PostRecruitmentStatusBottomSheet } from '@/domains/posts/components/pos
 import { PostRecruitmentStatusButton } from '@/domains/posts/components/post-recruitment-status-button/post-recruitment-status-button';
 import { usePostBookmark } from '@/domains/posts/features/post-bookmark/use-post-bookmark';
 import type { PostRecruitmentStatusTypes } from '@/domains/posts/model/post-recruitment-status';
+import { trackAnalyticsEvent } from '@/shared/analytics/amplitude';
 import { POST_QUERY_KEY, RECOMMENDATION_QUERY_KEY } from '@/shared/api';
 import { defaultProfileImage } from '@/shared/assets/illustrations';
 import { BookmarkButton, useToast } from '@/shared/components/ui';
@@ -49,6 +50,15 @@ export const PostDetailProfileHeader = ({
   const updateStatusMutation = useMutation({
     ...POST_MUTATION_OPTIONS.UPDATE_STATUS(),
     onSuccess: ({ status }) => {
+      if (
+        selectedRecruitmentStatus === 'RECRUITING' &&
+        status === 'COMPLETED'
+      ) {
+        trackAnalyticsEvent('recruit_status_changed', {
+          post_id: String(postId),
+          status: 'closed',
+        });
+      }
       setSelectedRecruitmentStatus(status);
       showToast('모집 상태가 변경되었어요', {
         bottomOffsetClassName: 'bottom-26.5',
