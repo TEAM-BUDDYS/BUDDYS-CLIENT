@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { COURSE_MUTATION_OPTIONS } from '@/domains/course/api/course';
 import type { CourseErrorResponse } from '@/domains/course/api/type';
+import { trackAnalyticsEvent } from '@/shared/analytics/amplitude';
 import { COURSE_QUERY_KEY, USER_QUERY_KEY } from '@/shared/api';
 import { uploadImage } from '@/shared/api/image';
 import { useToast } from '@/shared/components/ui';
@@ -185,6 +186,9 @@ export const useCourseSubmit = (
       const payload = convertCourseCreateValueToRequest(value, dayImageUrls);
       isCreating = true;
       const createdCourseId = await createCourseMutation.mutateAsync(payload);
+      trackAnalyticsEvent('course_created', {
+        course_id: String(createdCourseId),
+      });
       isCreating = false;
 
       void Promise.all([

@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { COURSE_MUTATION_OPTIONS } from '@/domains/course/api/course';
 import type { CourseDetail } from '@/domains/course/api/type';
+import { trackAnalyticsEvent } from '@/shared/analytics/amplitude';
 import { COURSE_QUERY_KEY } from '@/shared/api';
 import { useToast } from '@/shared/components/ui';
 
@@ -43,6 +44,12 @@ export const useCourseBookmark = ({
       });
 
       return { previousCourse };
+    },
+    onSuccess: ({ courseId, bookmarked }) => {
+      trackAnalyticsEvent('bookmark_toggled', {
+        course_id: String(courseId),
+        is_bookmarked: bookmarked,
+      });
     },
     onError: (_error, _variables, context) => {
       if (context?.previousCourse) {

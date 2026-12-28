@@ -11,6 +11,7 @@ import type {
   PostErrorResponse,
 } from '@/domains/posts/api/type';
 import type { PostDetail } from '@/domains/posts/model/post-detail';
+import { trackAnalyticsEvent } from '@/shared/analytics/amplitude';
 import {
   POST_QUERY_KEY,
   RECOMMENDATION_QUERY_KEY,
@@ -68,6 +69,7 @@ export const usePostSubmit = (initialPost?: PostDetail) => {
   const submitPost = async (
     payload: CreatePostRequest,
     images: PostCreateImage[],
+    location: { country: string; city: string },
   ) => {
     const shouldSendTitle = payload.title !== originalPost?.title.trim();
     if (shouldSendTitle && payload.title.length > MAX_POST_TITLE_LENGTH) {
@@ -150,6 +152,10 @@ export const usePostSubmit = (initialPost?: PostDetail) => {
       const createdPostId =
         await createPostMutation.mutateAsync(createPostPayload);
 
+      trackAnalyticsEvent('partner_post_created', {
+        post_id: String(createdPostId),
+        ...location,
+      });
       void Promise.all([
         queryClient.invalidateQueries({
           queryKey: POST_QUERY_KEY.ALL,

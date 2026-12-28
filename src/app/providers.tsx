@@ -12,6 +12,7 @@ import {
   AuthSessionProvider,
   useAuthSession,
 } from '@/domains/auth/features/auth-session/auth-session-provider';
+import { ProfileAnalytics } from '@/domains/profile/features/profile-analytics';
 import { StompProvider } from '@/shared/api/stomp';
 import { ToastProvider } from '@/shared/components/ui';
 
@@ -30,13 +31,18 @@ const createQueryClient = () =>
     },
   });
 
-const AuthenticatedStompProvider = ({ children }: ProvidersProps) => {
-  const { status } = useAuthSession();
+const AuthenticatedServices = ({ children }: ProvidersProps) => {
+  const { status, userId, onboardingCompleted } = useAuthSession();
 
   return (
-    <StompProvider enabled={status === 'authenticated'}>
-      {children}
-    </StompProvider>
+    <>
+      {status === 'authenticated' && userId !== null && onboardingCompleted && (
+        <ProfileAnalytics key={userId} />
+      )}
+      <StompProvider enabled={status === 'authenticated'}>
+        {children}
+      </StompProvider>
+    </>
   );
 };
 
@@ -47,9 +53,9 @@ export const Providers = ({ children }: ProvidersProps) => {
     <QueryClientProvider client={queryClient}>
       <QueryErrorResetBoundary>
         <AuthSessionProvider>
-          <AuthenticatedStompProvider>
+          <AuthenticatedServices>
             <ToastProvider>{children}</ToastProvider>
-          </AuthenticatedStompProvider>
+          </AuthenticatedServices>
         </AuthSessionProvider>
       </QueryErrorResetBoundary>
 

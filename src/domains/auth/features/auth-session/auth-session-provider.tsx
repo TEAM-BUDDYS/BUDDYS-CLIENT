@@ -13,6 +13,11 @@ import {
   useState,
 } from 'react';
 
+import {
+  resetAnalyticsUser,
+  setAnalyticsUser,
+  trackAnalyticsEvent,
+} from '@/shared/analytics/amplitude';
 import { setAccessToken, setAccessTokenRefreshHandler } from '@/shared/api';
 import { ROUTES } from '@/shared/config';
 
@@ -65,6 +70,7 @@ export const AuthSessionProvider = ({ children }: AuthSessionProviderProps) => {
 
   const setAuthenticatedSession = useCallback((loginResponse: AuthSession) => {
     setAccessToken(loginResponse.accessToken);
+    setAnalyticsUser(String(loginResponse.userId));
     setUserId(loginResponse.userId);
     setOnboardingCompleted(loginResponse.onboardingCompleted);
 
@@ -79,6 +85,7 @@ export const AuthSessionProvider = ({ children }: AuthSessionProviderProps) => {
 
   const clearSession = useCallback(() => {
     queryClient.clear();
+    resetAnalyticsUser();
 
     setAccessToken(null);
     setUserId(null);
@@ -111,6 +118,9 @@ export const AuthSessionProvider = ({ children }: AuthSessionProviderProps) => {
       try {
         const loginResponse = await loginWithKakao(params);
         setAuthenticatedSession(loginResponse);
+        if (loginResponse.isNewUser === true) {
+          trackAnalyticsEvent('signup_completed');
+        }
         return loginResponse;
       } catch (error) {
         clearSession();
@@ -125,6 +135,9 @@ export const AuthSessionProvider = ({ children }: AuthSessionProviderProps) => {
       try {
         const loginResponse = await loginWithGoogle(params);
         setAuthenticatedSession(loginResponse);
+        if (loginResponse.isNewUser === true) {
+          trackAnalyticsEvent('signup_completed');
+        }
         return loginResponse;
       } catch (error) {
         clearSession();

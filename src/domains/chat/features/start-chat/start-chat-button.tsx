@@ -4,6 +4,7 @@ import * as Sentry from '@sentry/nextjs';
 import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 
+import { trackAnalyticsEvent } from '@/shared/analytics/amplitude';
 import { ChatIcon } from '@/shared/components/icons';
 import { IconButton, useToast } from '@/shared/components/ui';
 
@@ -11,10 +12,12 @@ import { CHAT_MUTATION_OPTIONS } from '../../api/query';
 
 interface StartChatButtonProps {
   participantUserId: number;
+  postId: number;
 }
 
 export const StartChatButton = ({
   participantUserId,
+  postId,
 }: StartChatButtonProps) => {
   const router = useRouter();
   const { showToast } = useToast();
@@ -30,7 +33,7 @@ export const StartChatButton = ({
         onSuccess: (response) => {
           const chatRoomId = response.data?.chatRoomId;
 
-          if (!chatRoomId) {
+          if (response.success !== true || !chatRoomId) {
             const error = new Error('채팅방 생성 응답이 올바르지 않습니다.');
 
             Sentry.captureException(error);
@@ -40,6 +43,10 @@ export const StartChatButton = ({
             });
 
             return;
+          }
+
+          if (response.data?.isNewRoom === true) {
+            trackAnalyticsEvent('chat_started', { post_id: String(postId) });
           }
 
           router.push(`/chat/${chatRoomId}`);

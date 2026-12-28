@@ -7,6 +7,7 @@ import type {
   CourseListPage,
   GetCoursesParams,
 } from '@/domains/course/api/type';
+import { trackAnalyticsEvent } from '@/shared/analytics/amplitude';
 import { COURSE_MUTATION_KEY, COURSE_QUERY_KEY } from '@/shared/api';
 import { useToast } from '@/shared/components/ui';
 
@@ -46,6 +47,12 @@ export const useCountryCourseBookmark = ({
       await queryClient.cancelQueries({ queryKey: listQueryKey });
 
       setCourseBookmarked(variables.bookmarked);
+    },
+    onSuccess: ({ courseId, bookmarked }) => {
+      trackAnalyticsEvent('bookmark_toggled', {
+        course_id: String(courseId),
+        is_bookmarked: bookmarked,
+      });
     },
     onError: (_error, variables) => {
       setCourseBookmarked(!variables.bookmarked);

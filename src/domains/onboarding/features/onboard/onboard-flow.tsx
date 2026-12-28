@@ -4,6 +4,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isHTTPError } from 'ky';
 import { useEffect, useState } from 'react';
 
+import { identifyAnalyticsUser } from '@/shared/analytics/amplitude';
+import { getDispatchProperties } from '@/shared/analytics/dispatch-properties';
 import {
   useCitySearch,
   useCountrySearch,
@@ -176,6 +178,12 @@ export const OnboardFlow = ({ onCompleted, onStart }: OnboardFlowProps) => {
 
       await onboardingMutation.mutateAsync({ ...payload, profileImageUrl });
 
+      identifyAnalyticsUser(
+        getDispatchProperties(
+          payload.exchangeStartDate,
+          payload.exchangeEndDate,
+        ),
+      );
       onCompleted();
       setCurrentStep('complete');
     } catch (error) {

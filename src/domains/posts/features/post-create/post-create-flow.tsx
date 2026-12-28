@@ -5,6 +5,7 @@ import { useState } from 'react';
 
 import type { PostDetail } from '@/domains/posts/model/post-detail';
 import { cn } from '@/lib/cn';
+import { useAnalyticsPageEvent } from '@/shared/analytics/use-analytics-page-event';
 import { useCitySearch } from '@/shared/api';
 import { Header } from '@/shared/components/layout';
 import {
@@ -62,6 +63,10 @@ export const PostCreateFlow = ({ initialPost }: PostCreateFlowProps) => {
 
   const canGoNext = postCreateForm.canGoNext(currentStep);
   const isSubmitStep = currentStep === TOTAL_STEP;
+  useAnalyticsPageEvent(
+    ['partner_post_create_started'],
+    initialPost === undefined,
+  );
   const isEditMode = initialPost !== undefined;
   const submitActionLabel = isEditMode ? '수정' : '작성';
 
@@ -87,7 +92,10 @@ export const PostCreateFlow = ({ initialPost }: PostCreateFlowProps) => {
       return;
     }
 
-    void submitPost(payload, postCreateForm.images);
+    void submitPost(payload, postCreateForm.images, {
+      country: postCreateForm.selectedCountry?.name ?? '',
+      city: postCreateForm.city,
+    });
   };
 
   const handleNextClick = () => {

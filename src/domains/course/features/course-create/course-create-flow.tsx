@@ -6,6 +6,7 @@ import { useState } from 'react';
 
 import { useAuthSession } from '@/domains/auth/features/auth-session/auth-session-provider';
 import { cn } from '@/lib/cn';
+import { useAnalyticsPageEvent } from '@/shared/analytics/use-analytics-page-event';
 import { USER_QUERY_OPTIONS } from '@/shared/api';
 import { Header } from '@/shared/components/layout';
 import {
@@ -74,6 +75,7 @@ export const CourseCreateFlow = ({
     submitCourse,
     submitErrorMessage,
   } = useCourseSubmit(userId, initialCourse);
+  useAnalyticsPageEvent(['course_create_started'], initialCourse === undefined);
   const isEditMode = initialCourse !== undefined;
 
   if (submissionProgress) {
