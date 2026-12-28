@@ -1,5 +1,9 @@
 import * as Sentry from '@sentry/nextjs';
 
+import { initializeAnalytics } from '@/shared/analytics/amplitude';
+
+initializeAnalytics();
+
 const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
 
 if (dsn) {
