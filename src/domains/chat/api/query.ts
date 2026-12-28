@@ -40,7 +40,7 @@ const getChatRooms = async (params?: GetChatRoomsParams) => {
   return convertChatRoomListResponse(response);
 };
 
-const createChatRoom = async (body: CreateChatRoomRequest) => {
+export const createChatRoom = async (body: CreateChatRoomRequest) => {
   return apiClient
     .post(END_POINT.CHAT_ROOM.CREATE, {
       json: body,

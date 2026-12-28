@@ -43,6 +43,7 @@ export const initializeAnalytics = () => {
     client = amplitude.createInstance();
     void client
       .init(apiKey, {
+        minIdLength: 1,
         autocapture: false,
         remoteConfig: { fetchRemoteConfig: false },
         ...(process.env.NEXT_PUBLIC_AMPLITUDE_SERVER_ZONE === 'EU' && {

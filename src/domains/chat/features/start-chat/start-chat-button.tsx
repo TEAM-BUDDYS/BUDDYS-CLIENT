@@ -4,11 +4,13 @@ import * as Sentry from '@sentry/nextjs';
 import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 
+import { useAuthSession } from '@/domains/auth/features/auth-session/auth-session-provider';
 import { trackAnalyticsEvent } from '@/shared/analytics/amplitude';
 import { ChatIcon } from '@/shared/components/icons';
 import { IconButton, useToast } from '@/shared/components/ui';
 
-import { CHAT_MUTATION_OPTIONS } from '../../api/query';
+import { createChatRoom } from '../../api/query';
+import type { CreateChatRoomRequest } from '../../api/type';
 
 interface StartChatButtonProps {
   participantUserId: number;
@@ -22,18 +24,41 @@ export const StartChatButton = ({
   const router = useRouter();
   const { showToast } = useToast();
 
-  const createChatRoomMutation = useMutation(CHAT_MUTATION_OPTIONS.CREATE());
+  const { captureSessionGuard } = useAuthSession();
+  const createChatRoomMutation = useMutation({
+    mutationFn: (variables: {
+      body: CreateChatRoomRequest;
+      postId: number;
+      isCurrentSession: () => boolean;
+    }) => createChatRoom(variables.body),
+    onSuccess: (response, variables) => {
+      if (
+        response.success === false ||
+        !response.data?.chatRoomId ||
+        response.data.isNewRoom !== true ||
+        !variables.isCurrentSession()
+      )
+        return;
+
+      trackAnalyticsEvent('chat_started', {
+        post_id: String(variables.postId),
+      });
+    },
+  });
 
   const handleChatClick = () => {
     createChatRoomMutation.mutate(
       {
-        participantUserId,
+        body: { participantUserId },
+        postId,
+        isCurrentSession: captureSessionGuard(),
       },
       {
-        onSuccess: (response) => {
+        onSuccess: (response, variables) => {
+          if (!variables.isCurrentSession()) return;
           const chatRoomId = response.data?.chatRoomId;
 
-          if (response.success !== true || !chatRoomId) {
+          if (response.success === false || !chatRoomId) {
             const error = new Error('채팅방 생성 응답이 올바르지 않습니다.');
 
             Sentry.captureException(error);
@@ -45,13 +70,10 @@ export const StartChatButton = ({
             return;
           }
 
-          if (response.data?.isNewRoom === true) {
-            trackAnalyticsEvent('chat_started', { post_id: String(postId) });
-          }
-
           router.push(`/chat/${chatRoomId}`);
         },
-        onError: (error) => {
+        onError: (error, variables) => {
+          if (!variables.isCurrentSession()) return;
           Sentry.captureException(error);
 
           showToast('채팅방을 시작하지 못했어요. 다시 시도해 주세요.', {

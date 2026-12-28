@@ -132,8 +132,8 @@ const getMyProfile = async (): Promise<MyProfile> => {
     isExchangeDocumentVerified: exchangeDocumentVerified,
     tags: toProfileTags(orderedTags),
     bio: bio ?? null,
-    exchangeStartDate: exchangeStartDate ?? null,
-    exchangeEndDate: exchangeEndDate ?? null,
+    exchangeStartDate,
+    exchangeEndDate,
   };
 };
 

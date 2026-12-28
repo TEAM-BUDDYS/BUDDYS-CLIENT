@@ -45,6 +45,7 @@ interface AuthSessionContextValue {
   markOnboardingCompleted: (options: MarkOnboardingCompletedOptions) => void;
   finishOnboarding: () => void;
   finishWithdraw: () => void;
+  captureSessionGuard: () => (responseUserId?: number) => boolean;
 }
 
 interface AuthSessionProviderProps {
@@ -59,6 +60,14 @@ export const AuthSessionProvider = ({ children }: AuthSessionProviderProps) => {
     pathname === ROUTES.AUTH.KAKAO_CALLBACK ||
     pathname === ROUTES.AUTH.GOOGLE_CALLBACK;
   const hasBootstrappedRef = useRef(false);
+  const sessionIdentityRef = useRef<{ userId: number } | null>(null);
+  const captureSessionGuard = useCallback(() => {
+    const session = sessionIdentityRef.current;
+    return (responseUserId?: number) =>
+      session !== null &&
+      sessionIdentityRef.current === session &&
+      (responseUserId === undefined || responseUserId === session.userId);
+  }, []);
   const [status, setStatus] = useState<AuthStatusTypes>('initializing');
   const [userId, setUserId] = useState<number | null>(null);
   const [onboardingCompleted, setOnboardingCompleted] = useState<
@@ -68,22 +77,34 @@ export const AuthSessionProvider = ({ children }: AuthSessionProviderProps) => {
     useState(false);
   const queryClient = useQueryClient();
 
-  const setAuthenticatedSession = useCallback((loginResponse: AuthSession) => {
-    setAccessToken(loginResponse.accessToken);
-    setAnalyticsUser(String(loginResponse.userId));
-    setUserId(loginResponse.userId);
-    setOnboardingCompleted(loginResponse.onboardingCompleted);
+  const setAuthenticatedSession = useCallback(
+    (loginResponse: AuthSession, isLogin = false) => {
+      if (
+        isLogin ||
+        sessionIdentityRef.current?.userId !== loginResponse.userId
+      ) {
+        sessionIdentityRef.current = {
+          userId: loginResponse.userId,
+        };
+      }
+      setAccessToken(loginResponse.accessToken);
+      setAnalyticsUser(String(loginResponse.userId));
+      setUserId(loginResponse.userId);
+      setOnboardingCompleted(loginResponse.onboardingCompleted);
 
-    if (!loginResponse.onboardingCompleted) {
-      setIsOnboardingCompletionVisible(false);
-    }
+      if (!loginResponse.onboardingCompleted) {
+        setIsOnboardingCompletionVisible(false);
+      }
 
-    setStatus('authenticated');
+      setStatus('authenticated');
 
-    return loginResponse.accessToken;
-  }, []);
+      return loginResponse.accessToken;
+    },
+    [],
+  );
 
   const clearSession = useCallback(() => {
+    sessionIdentityRef.current = null;
     queryClient.clear();
     resetAnalyticsUser();
 
@@ -117,7 +138,7 @@ export const AuthSessionProvider = ({ children }: AuthSessionProviderProps) => {
     async (params: KakaoLoginParams) => {
       try {
         const loginResponse = await loginWithKakao(params);
-        setAuthenticatedSession(loginResponse);
+        setAuthenticatedSession(loginResponse, true);
         if (loginResponse.isNewUser === true) {
           trackAnalyticsEvent('signup_completed');
         }
@@ -134,7 +155,7 @@ export const AuthSessionProvider = ({ children }: AuthSessionProviderProps) => {
     async (params: GoogleLoginParams) => {
       try {
         const loginResponse = await loginWithGoogle(params);
-        setAuthenticatedSession(loginResponse);
+        setAuthenticatedSession(loginResponse, true);
         if (loginResponse.isNewUser === true) {
           trackAnalyticsEvent('signup_completed');
         }
@@ -198,10 +219,12 @@ export const AuthSessionProvider = ({ children }: AuthSessionProviderProps) => {
       markOnboardingCompleted,
       finishOnboarding,
       finishWithdraw,
+      captureSessionGuard,
     }),
     [
       authenticateWithKakao,
       authenticateWithGoogle,
+      captureSessionGuard,
       finishOnboarding,
       isOnboardingCompletionVisible,
       logout,
